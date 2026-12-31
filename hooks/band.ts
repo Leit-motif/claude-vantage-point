@@ -1,4 +1,4 @@
-// Source-backed observations for the band, separate from rendering and the reply row.
+// Source-backed observations for the band, separate from rendering.
 import { gh, GhError, isOwned, SHARED_FOR } from '../panes/human-queue/issues'
 import type { Run } from '../panes/human-queue/issues'
 import type { HumanQueueCountObservation } from '../types'

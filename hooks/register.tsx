@@ -12,9 +12,9 @@
 // its undo window has passed, and by nothing else: what that session leaves
 // unsent, or may have sent, waits in the pane for the person to press Send, Check and send, or Retry the label.
 import { atom, read, update } from 'claude-code'
-import type { ElementConstructor, EngineInterface, Register, RenderChildren, RenderElement, RenderInput, RenderSurface, SvgProps, TurnStepChunk, TurnStepResult } from 'claude-code'
+import type { ElementConstructor, EngineInterface, Register, RenderChildren, RenderElement, RenderInput, RenderSurface, SvgProps } from 'claude-code'
 
-import type { HumanQueueBannerPlaced, HumanQueueEdited, HumanQueueGoverning, HumanQueueCache, HumanQueueFrontier, HumanQueueAgentNext, HumanQueueDeckPage, HumanQueueShotView, HumanQueueAgentBranch, HumanQueueAsk, HumanQueueArgument, HumanQueueDecision, HumanQueueOptionPage, HumanQueueReady, HumanQueueRests, HumanQueueReading, HumanQueueShot, HumanQueueReplyTicket, HumanQueueTask, HumanQueueTicketPage, HumanQueueTicketState, HumanQueueCapture, HumanQueueIssue, HumanQueueSubmission, HumanQueueUndo, HumanQueueView, HumanQueueComposedView, HumanQueueGrading, HumanQueueStep } from '../types'
+import type { HumanQueueBannerPlaced, HumanQueueEdited, HumanQueueGoverning, HumanQueueCache, HumanQueueFrontier, HumanQueueAgentNext, HumanQueueAgentBranch, HumanQueueAsk, HumanQueueReady, HumanQueueReading, HumanQueueTask, HumanQueueTicketPage, HumanQueueCapture, HumanQueueIssue, HumanQueueSubmission, HumanQueueUndo, HumanQueueView, HumanQueueComposedView, HumanQueueGrading, HumanQueueStep } from '../types'
 import { DESKTOP_CHARS_PER_CELL, shortTitle, titleRoom } from '../panes/band/title'
 import { PANEL, picture } from '../panes/reader/picture'
 import { SPEED_STEP } from '../panes/reader/reading'
@@ -42,7 +42,6 @@ import {
   searchLabels,
   signedInLogin,
   viewAsk,
-  viewCard,
 } from '../panes/human-queue/issues'
 import type { ConventionsIO, Found, LabelSearch, Run, Viewed } from '../panes/human-queue/issues'
 import { CONVENTION_FILES, resolveConventions } from '../panes/human-queue/issues'
@@ -50,7 +49,6 @@ import { conventionsIn, conventionsKey, conventionsOf, CONVENTIONS_PREFIX, DEFAU
 import type { Conventions, Known, RepoRecord, Sources } from '../panes/human-queue/conventions'
 import { BUDGETS, noteRefusal, paced, pausedNow, readHold, refusalLine } from '../panes/human-queue/limits'
 import type { Budget, PauseIO } from '../panes/human-queue/limits'
-import { mentionsOf } from '../panes/human-queue/mentions'
 import {
   contextGaps,
   uncomposedItems,
@@ -94,8 +92,6 @@ import { isTodo, todoMoves, todoOf } from '../panes/human-queue/todo'
 import { todoBodyProps, todoCard, todoFallback, type TodoCard } from './todo-card'
 import { agentPill, youPill, freshCount, freshPill, staleCount, readSpecProgress, waitingTotal, NEW_ASK_MS } from './band'
 import type { CountObservation } from './band'
-import { asButtons, boxlessWrapUp, callKey, DECIDE_DESCRIPTION, PICTURE_REFERENCE, declared, decisionOfPermission, decisionOfQuestions, modeOf, needsLayoutCheck, projectFolder, ROW_MODES, decisionOfWrapUp, optionSends, PERSON_TOOLS, proposedCard, startedCard, WRAP_UP_TOOL, wrapUpAsk } from './deck'
-import type { WrapUpAsk } from './deck'
 import { governingOf, type BannerIO } from './banner'
 import { banner, bannerWidth, type BandRow } from '../panes/banner/picture'
 import { EDIT_TOOLS, editDelta, recordEdit } from '../panes/banner/edits'
@@ -103,7 +99,7 @@ import { frontierOf, labelMap, nextOf, parseRepoIssues, readyCount, STATES as FR
 import { STATE_SECTION, stateLine } from './state'
 import { childCounted, childFacts, SESSION_SHAPE, SUBAGENT_SHAPE, TASK_SHAPE, childOf, childrenOf, CHILD_STALE_MS, counts as teamCounts, detail, elapsed, ended, freshMeta, isChildRunning, isFailed, isLive, isRunning, launched, mergeListed, midTurn, modelOf, notified, ordered, orderedChildren, orderedTasks, rowFacts, ROOM, taskFacts, taskLabel, waitingOn } from './subagents'
 import type { Background, ChildSession, Subagent, SubagentMeta } from './subagents'
-import { applyCall, atTurnEnd, cardLines, doneOf, finished, linesOf, renamedPlans, stepsNote, stepsOfCalls, STEPS_TOOL, UPDATE_PLAN_TOOL } from './steps'
+import { applyCall, atTurnEnd, modeOf, projectFolder, WRAP_UP_TOOL, cardLines, doneOf, finished, linesOf, renamedPlans, stepsNote, stepsOfCalls, STEPS_TOOL, UPDATE_PLAN_TOOL } from './steps'
 import { endReader, isHeld, pacingOf, speedReader, startReader, switchLevel, toggleReader } from './reader'
 import { GIST_SECTION, splitGist } from '../panes/reader/gist'
 import type { ReaderIO } from './reader'
@@ -119,25 +115,18 @@ import { FIRST_RUN, tour as drawTour, tourText, TOUR_STOPS, type TourKey, type T
 import { gradeCases, gradesMessage, type GradeCase } from '../panes/visuals/grading'
 import { composedCard } from './composed'
 import { plan as planOf, type ComposeItem, type Plan } from '../panes/visuals/compose'
-import { cardWidth, textWidth } from '../panes/visuals/draw'
-import { calloutAt, calloutMark, citationsOf, cropOutline, fileName, filesOf, plain, RING, rulingRef, SHOT_SHARE, shotLabel, shotLine, shotOf, shotSizes, tagLine, type CalloutMark, type ShotFile, type Source } from '../panes/visuals/cited'
-import { esc, sfWidth } from '../panes/svg'
-import { DESIGN_WIDTH as ARGUMENT_WIDTH, picture as argumentPicture } from '../panes/visuals/picture'
+import { cardWidth } from '../panes/visuals/draw'
+import { sfWidth } from '../panes/svg'
 import { access, composer } from '../panes/visuals/jev'
 import { composeItem, isShared, needsPlan, planKey, PROSE_OPENS_KEY, readSlot } from '../panes/visuals/plans'
 import type { PlanSlot } from '../panes/visuals/plans'
 import type { NativeCard, NativeElements } from './native-card'
-import { CARD_LINE, DIM_TEXT, FILL, INACTIVE, MERGED, PANE as GROUND, QUIET, RECOMMENDED, REST_LINE, SIGNAL_BLUE, SIGNAL_GOLD, SIGNAL_RED, SIGNAL_YELLOW, TEXT } from './signal'
+import { CARD_LINE, FILL, MERGED, PANE as GROUND, QUIET, REST_LINE, SIGNAL_BLUE, SIGNAL_GOLD, SIGNAL_RED, SIGNAL_YELLOW, TEXT } from './signal'
 import { CACHE_TONE, linkDesks, projectsRoot, scanCaches, scanDesktopSessions } from './caches'
 import type { CacheIO, SessionFiles } from './caches'
 import { cachesAt, facts as factsOf, hitLabel, isChild, isWarm, kindCounts, leftLabel, passes, RESPONSES_AWK, RESPONSES_SH, responsesOf, SHOW_ALL, stateOf, tokens, touch, treeOf } from '../panes/caches/caches'
 import type { CacheFilter, Seen } from '../panes/caches/caches'
-import { baseName, bashCandidates, browserCandidates, dateArgv, dirName, hostOf, makeDirArgv, openArgv, removeArgv, resolveIn, shArgv, tailArgv } from '../panes/host'
-import { checkOverflow } from './overflow'
-import { MIN_TEXT_PX } from '../panes/visuals/overflow'
-import type { OverflowIO } from './overflow'
-import { cropFile, shotEncoder } from './shots'
-import type { ShotIO } from './shots'
+import { baseName, bashCandidates, dateArgv, hostOf, openArgv, removeArgv, resolveIn, shArgv, tailArgv } from '../panes/host'
 import type { Host, HostEnv } from '../panes/host'
 import { sessionLink, sessionOf, transcriptId } from '../panes/caches/sessions'
 import { afterTurn, missedCache, PING, pingAt, readWarmth, toggled, UNARMED, warmFact, WARMTH_PREFIX, warmStateOf, warmthKey } from '../panes/caches/warm'
@@ -146,7 +135,7 @@ import { CONTEXT_HIGH, contextLabel } from '../panes/caches/context'
 import { freshBrief, handbackOf, isHandbackOf } from '../panes/human-queue/handback'
 import { screenSvg } from './screen'
 import { refusal } from './refusal'
-import { fetchOf, fit, legible, loadedFrom, nameOf, NOT_A_FILM, pictureRun, pictureSvg, picturesOf, SVG_MAX, playLabel, SIZE, sizeFrom, stripsOf, TREE_PICTURES, videoArgv, videoOf, withoutPictures } from '../panes/human-queue/pictures'
+import { fetchOf, legible, loadedFrom, nameOf, NOT_A_FILM, pictureRun, pictureSvg, picturesOf, playLabel, SIZE, sizeFrom, stripsOf, TREE_PICTURES, videoArgv, videoOf, withoutPictures } from '../panes/human-queue/pictures'
 import type { Fetch, Loaded, Picture, Strip, Video } from '../panes/human-queue/pictures'
 import type { Screen, ScreenRequest } from './screen'
 
@@ -159,56 +148,12 @@ const PANE = 'human-queue'
 const TICKET_PANE = 'human-queue-ticket'
 /** The pane a declared task opens in: its title and detail. */
 const TASK_PANE = 'human-queue-task'
-/** The pane a declared decision opens in: the grid under the reply row. */
-const DECISION_PANE = 'human-queue-decision'
-/** The pane one of the decision's shots opens in, beside the Decision tab, titled by its file (spec 176). */
-const SHOT_PANE = 'vantage-point-shot'
-/** A Decision pane column in points, the card lab's measure: 128 columns drew a 1129pt body and 31 a 274pt one (desktop, 2026-11-02, #134). */
-const DECK_COLUMN_PT = 8.8
-/** A `columnGap` of 1 in points (docs/palette.md, measured off EXP-023). */
-const DECK_GAP_PT = 9.5
-/** The cells an argument's numeral column holds, "1." to "4.", so its claim's text edge sits at a known indent. */
-const NUMERAL_CELLS = 2
-/** How far an argument's claim, and the picture under it, sit in from the page's edge, in pixels. */
-const CLAIM_INDENT_PX = Math.ceil(NUMERAL_CELLS * DECK_COLUMN_PT + DECK_GAP_PT)
-/** The cells a source's number holds in the Sources tab, "S1" to "S99", and how far its lines sit in, in pixels. */
-const SOURCE_CELLS = 3
-const SOURCE_INDENT_PX = Math.ceil(SOURCE_CELLS * DECK_COLUMN_PT + DECK_GAP_PT)
-// A source tag's box hugs its number: a caption's size (0.84 of the pane's 13px, docs/palette.md), its line, the
-// baseline in that line, and the padding around it.
-const TAG_FONT_PX = 11
-const TAG_LINE_PX = 13
-const TAG_BASELINE_PX = 10
-const TAG_PAD_Y_PX = 2
-const TAG_PAD_X_PX = 5
-// A shot's dim label is drawn in its own Svg, a caption's line over the frame with no gap: a caption in a Box of its
-// own took a body line and left a gap under it (the design review, 2026-11-15).
-const SHOT_LABEL_PX = 15
-const SHOT_LABEL_BASELINE_PX = 11
-
 /**
  * The expand glyph, alone in its Button under every picture and shot: the standard full-screen mark (the owner, 0.282.0).
  * The app's font has no ⛶ or ⤢ of its own; ⛶ falls back to STIX Two Math at about 10.6 by 16pt at 13pt, larger than ↗,
  * where ⤢ fell back to Apple Symbols, thin and about 7pt wide (docs/palette.md, Button).
  */
 const EXPAND = '⛶'
-
-/**
- * A 1px frame in the pane's rest line round a shot drawn `size`, so a shot of the pane reads as a picture and not as the
- * pane itself. `top` is where a strip starts in a picture drawn as strips: each strip's Svg clips the rest away.
- */
-const framedSvg = (size: { width: number; height: number }, top = 0) =>
-  `<rect x="0.5" y="${0.5 - top}" width="${size.width - 1}" height="${size.height - 1}" fill="none" stroke="${REST_LINE}" shape-rendering="crispEdges"/>`
-
-/** A callout's numbered ring and its leader, haloed in the pane's ground so they read over any shot; `top` as `framedSvg`'s. */
-const ringSvg = (mark: CalloutMark, top = 0) => {
-  const { leader, ring } = mark
-  const line = `x1="${leader.x1}" y1="${leader.y1 - top}" x2="${leader.x2}" y2="${leader.y2 - top}"`
-  return `<line ${line} stroke="${GROUND}" stroke-width="4" stroke-linecap="round"/>` +
-    `<line ${line} stroke="${TEXT}" stroke-width="1.5" stroke-linecap="round"/>` +
-    `<circle cx="${ring.x}" cy="${ring.y - top}" r="${RING.r}" fill="${GROUND}" stroke="${TEXT}" stroke-width="2"/>` +
-    `<text x="${ring.x}" y="${ring.y - top + 4}" text-anchor="middle" font-family="-apple-system, system-ui, sans-serif" font-size="12" font-weight="600" fill="${TEXT}">1</text>`
-}
 
 const FRONTIER_PANE = 'human-queue-frontier'
 /** The agent's zoom-out: every issue ready for an agent, by repo. */
@@ -254,8 +199,6 @@ const TOOL = 'mcp__vantage-point__review'
 const TASK_TOOL = 'mcp__vantage-point__task'
 /** Opens a pane or flips a session switch with no typed command, so an agent can stage a shot. */
 const SHOW_TOOL = 'mcp__vantage-point__show'
-/** The agent declares the decision it asks for, which fills the Decision pane with no model call (issue 167). */
-const DECIDE_TOOL = 'mcp__vantage-point__decide'
 /** Cells a pill takes beyond its label (`panes/band/title.ts`). */
 const PILL_CELLS = 2
 /** A band card's one button: its label, and what a press does. */
@@ -343,17 +286,6 @@ const bandMinimized = atom({ plugin: 'vantage-point', key: 'bandMinimized' } as 
 const seenWaiting = atom({ plugin: 'vantage-point', key: 'seenWaiting' } as const, null as number | null)
 /** When the current rise started; null when the pill shows the steady count. */
 const unseenSince = atom({ plugin: 'vantage-point', key: 'unseenSince' } as const, null as number | null)
-const decision = atom({ plugin: 'vantage-point', key: 'decision' } as const, null as HumanQueueDecision | null)
-const decisionCards = atom({ plugin: 'vantage-point', key: 'decisionCards' } as const, { tasks: [] as string[], since: 0 })
-/** Which deck page shows, and the source a citation opened. */
-const deckPage = atom({ plugin: 'vantage-point', key: 'deckPage' } as const, { tab: 0, ask: '' } as HumanQueueDeckPage)
-/** Which of the decision's shots the shot pane shows. */
-const shotView = atom({ plugin: 'vantage-point', key: 'shotView' } as const, null as HumanQueueShotView)
-/** The quote a source chip opened under its sentence, as `field-sentence-source` (#108); null, none. */
-/** Tickets the last reply names, their cards, and which rows the Tickets page has open. Cleared with the decision. */
-const replyTickets = atom({ plugin: 'vantage-point', key: 'replyTickets' } as const, [] as HumanQueueReplyTicket[])
-const ticketStates = atom({ plugin: 'vantage-point', key: 'ticketStates' } as const, {} as Record<string, HumanQueueTicketState>)
-const ticketOpen = atom({ plugin: 'vantage-point', key: 'ticketOpen' } as const, {} as Record<string, boolean>)
 const subagents = atom({ plugin: 'vantage-point', key: 'subagents' } as const, [] as Subagent[])
 const subagentMeta = atom({ plugin: 'vantage-point', key: 'subagentMeta' } as const, {} as Record<string, SubagentMeta>)
 const subagentNow = atom({ plugin: 'vantage-point', key: 'subagentNow' } as const, 0)
@@ -419,9 +351,6 @@ let commentFolded = false
 const pictures = new Map<string, Loaded | 'failed' | 'pending' | 'too large'>()
 // Each picture's size, by link, read before its strips are cut (#136).
 const pictureSizes = new Map<string, { file: string; width: number; height: number } | 'failed' | 'pending'>()
-// Each shot's crop as its own file, by file and crop, for the Decision pane's full view: the part on disk and the
-// file's size, failed, or still cutting (spec 176).
-const crops = new Map<string, { part: string; size: { width: number; height: number } } | 'failed' | 'pending'>()
 // The videos asks embed, by link: fetched to disk, failed, or still fetching (#132).
 // 'image' is a bare attachment link the fetch found to be a picture (#135).
 const videos = new Map<string, Video | 'failed' | 'pending' | 'image'>()
@@ -450,50 +379,6 @@ async function takeState($: $): Promise<string | null> {
   if (held.state === 'unknown' || (held.state === 'ticket' && held.key === null)) await readAgent($)
   stateTaken = stateLine({ branch: await read($, agentBranch), ticket: await read($, agent) })
   return stateTaken
-}
-
-const ROW_LOG_KEY = 'rowLog'
-
-/** What met a held decision (issue 168): each prompt's origin while one is held, and each clear with its cause. Telemetry only. */
-async function logRow($: $, event: string, detail: string): Promise<void> {
-  try {
-    const entry = { at: await $.clock.now(), session: await $.session.id().catch(() => null), event, detail: detail.slice(0, 120) }
-    const kept = await $.store.get(ROW_LOG_KEY)
-    await $.store.set(ROW_LOG_KEY, [...(Array.isArray(kept) ? kept : []), entry].slice(-60))
-  } catch {
-    // A failed write never changes the row.
-  }
-}
-
-/**
- * Sends the person's pressed option as their prompt (issue 168). The engine holds a plugin's prompt
- * until the running turn ends, so the decision stays, marked sent, until that prompt's turn starts;
- * the press returns at once rather than wait out the turn, which the desktop counts as a failed press.
- */
-async function sendChoice($: $, held: HumanQueueDecision, i: number, why: string): Promise<void> {
-  const option = held.options[i]
-  if (option === undefined || held.sent !== undefined) return
-  if (i === 0 && held.grant !== undefined) allowedOnce.add(held.grant)
-  await update($, decision, () => ({ ...held, sent: i }))
-  await logRow($, 'sent', why)
-  void $.prompt.submit({ text: held.sends?.[i] ?? option, asUser: true }).catch(async () => {
-    // Never queued: the options come back, so the person can press again.
-    await update($, decision, now => (now?.sent === i && now.ask === held.ask ? { ...held } : now))
-  })
-}
-
-/** The words a sent decision's prompt carries, or null while nothing is sent. */
-const sentText = (held: HumanQueueDecision | null): string | null =>
-  held?.sent === undefined ? null : held.sends?.[held.sent] ?? held.options[held.sent] ?? null
-
-async function clearDecision($: $, why: string): Promise<void> {
-  if ((await read($, decision)) !== null) await logRow($, 'clear', why)
-  await update($, decision, () => null)
-  // The next decision opens on its recommendation, even one that asks the same question.
-  await update($, deckPage, () => ({ tab: 0, ask: '' }))
-  await update($, decisionCards, () => ({ tasks: [], since: 0 }))
-  await retitleShot($).catch(() => undefined)
-  await update($, replyTickets, () => [])
 }
 
 async function markCount($: $, name: 'waiting' | 'ready', value: number | null): Promise<void> {
@@ -833,10 +718,14 @@ async function readReady($: $): Promise<boolean> {
   }
 }
 
-/** Whether the mod asks agents for a gist the Reader plays (#112): on unless the setting is off. */
-async function readerGist($: $): Promise<boolean> {
+/**
+ * Whether the mod asks agents for a gist the Reader plays (#112): on unless the setting is off.
+ * The menu's row is the value now; a session started over the SDK (T3 Code) can compose its
+ * prompt before the menu has rows, so `saved`, the options read at load, answers then.
+ */
+async function readerGist($: $, saved: unknown): Promise<boolean> {
   const row = (await $.config.list().catch(() => [])).find(r => r.key === 'vantage-point.readerGist')
-  return row?.value !== false
+  return (row === undefined ? saved : row.value) !== false
 }
 
 /**
@@ -906,55 +795,6 @@ async function host($: $): Promise<Host> {
     bashFound.set(key, found)
   }
   return hostOf(env, await found)
-}
-
-/** Each argument picture of `decision` laid out in a headless browser at once (issue 175): the ones that overflow, leave a blank under their content or draw text under the floor (spec 176), by path. */
-async function overflowing($: $, decision: HumanQueueDecision): Promise<{ over: string[]; unchecked: string[] }> {
-  const system = await host($)
-  const setup = { host: system, browsers: browserCandidates(await hostEnv($)) }
-  const io: OverflowIO = {
-    run: (argv, init) => $.process.run(argv, init),
-    exists: path => $.fs.exists(path),
-    write: async (path, text) => {
-      await $.process.run(makeDirArgv(system, dirName(path)), { timeoutMs: 5000 }).catch(() => undefined)
-      await $.fs.write(path, text)
-    },
-    nonce: () => crypto.randomUUID().replace(/-/g, ''),
-    sleep: ms => $.clock.sleep(ms),
-  }
-  // The design system's counts vouch for a picture laid out by its primitives; only free-form layout, or every
-  // picture while the person has the check on for the session, goes to the browser (spec 181).
-  const always = await layoutCheckOn($)
-  const pictures = (decision.pages ?? []).flatMap((page, i) =>
-    page.arguments.flatMap((argument, n) =>
-      argument.picture === undefined || !(always || needsLayoutCheck(argument.picture)) ? [] : [{ path: `pages["${decision.options[i]}"].arguments[${n}].picture`, spec: argument.picture }]),
-  )
-  // Four seconds each, all at once, so the check stays inside the hook's ten.
-  const measured = await Promise.all(pictures.map(async one => ({ ...one, result: await checkOverflow(io, setup, one.spec, { deadlineMs: 4000 }) })))
-  return {
-    over: measured.flatMap(({ path, spec, result }) => [
-      ...(result.status === 'overflows'
-        ? [`${path}: its content runs ${result.by}px past its height of ${spec.height}; state a height of at least ${spec.height + result.by}, or cut the picture`]
-        : result.status === 'underfills'
-          ? [`${path}: its content ends ${result.by}px above its height of ${spec.height}; state a height of ${result.content}`]
-          : []),
-      ...(result.status !== 'unchecked' && result.smallest !== null && result.smallest < MIN_TEXT_PX
-        ? [`${path}: its smallest text is ${result.smallest}px at ${ARGUMENT_WIDTH} wide, under the ${MIN_TEXT_PX}px floor; set every label at ${MIN_TEXT_PX}px or more`]
-        : []),
-    ]),
-    // A check that cannot run is said so in the reply (spec 171), never passed in silence.
-    unchecked: measured.flatMap(({ path, result }) => (result.status === 'unchecked' ? [`${path} (${result.why})`] : [])),
-  }
-}
-
-/** What the shot encoder needs (spec 176): runs, a file's modified time, reads, and the clock's sleep. */
-function shotIO($: $): ShotIO {
-  return {
-    run: (argv, init) => $.process.run(argv, init),
-    mtime: path => $.fs.stat(path, { resolve: true }).then(stat => (stat.kind === 'file' ? stat.mtimeMs : null), () => null),
-    read: path => $.fs.read(path).then(body => (typeof body === 'string' ? body : null), () => null),
-    sleep: ms => $.clock.sleep(ms),
-  }
 }
 
 /** Opens a file or link the way a double click does, on either system. */
@@ -1572,48 +1412,6 @@ function refreshIssues($: $): Promise<void> {
   return issuesLookup
 }
 
-/** Most tickets one reply is read for; the rest of its Tickets page shows them unread. */
-const TICKETS_READ = 12
-// Ticket reads under way, by ticket key: a reply that names a ticket twice reads it once.
-const cardsInFlight = new Set<string>()
-
-/** The tickets a reply names in this project's repositories, first mention first, each once. */
-async function ticketsOf($: $, answer: string): Promise<HumanQueueReplyTicket[]> {
-  const home = await read($, here)
-  const self = await signedIn($, false).catch(() => null)
-  const tickets: HumanQueueReplyTicket[] = []
-  if (self === null) return tickets
-  for (const { repo, number } of mentionsOf(answer)) {
-    const owner = repo ?? home
-    if (owner === null || !isOwned(owner, self)) continue
-    const key = `${owner.toLowerCase()}#${number}`
-    if (tickets.some(ticket => ticket.key === key)) continue
-    const sameRepo = home !== null && owner.toLowerCase() === home.toLowerCase()
-    tickets.push({ key, repo: owner, number, label: sameRepo ? `#${number}` : `${owner}#${number}` })
-  }
-  return tickets
-}
-
-/** Reads the cards the reply's tickets do not have yet. A failed read is kept and tried on the next reply. */
-async function readCards($: $, tickets: readonly HumanQueueReplyTicket[]): Promise<void> {
-  const self = await signedIn($, false).catch(() => null)
-  if (self === null) return
-  const held = await read($, ticketStates)
-  const wanted = tickets.slice(0, TICKETS_READ).filter(ticket => !held[ticket.key]?.card && !cardsInFlight.has(ticket.key))
-  await Promise.all(wanted.map(async ticket => {
-    cardsInFlight.add(ticket.key)
-    try {
-      const card = await viewCard(runner($), ticket.repo, ticket.number, self)
-      await update($, ticketStates, states => ({ ...states, [ticket.key]: { card, error: null } }))
-    } catch (error) {
-      if (!(error instanceof GhError)) throw error
-      await update($, ticketStates, states => ({ ...states, [ticket.key]: { card: null, error: error.message } }))
-    } finally {
-      cardsInFlight.delete(ticket.key)
-    }
-  }))
-}
-
 /**
  * Reads the ticket this session's agent is building, off the branch of the
  * session's working directory (a worktree's own), from origin's repository.
@@ -1795,22 +1593,6 @@ function pictureSize($: $, url: string, root: string, wide?: number): { file: st
     .catch(() => null)
     .then(size => {
       pictureSizes.set(key, size ?? 'failed')
-      $.ui.invalidate('ui.render')
-    })
-  return 'pending'
-}
-
-/** A shot's crop cut to a file of its own, starting the cut the first time it is asked for (spec 176). */
-function cropState($: $, file: string, crop: { x: number; y: number; w: number; h: number }): { part: string; size: { width: number; height: number } } | 'failed' | 'pending' {
-  const key = `${file}\n${crop.x},${crop.y},${crop.w},${crop.h}`
-  const held = crops.get(key)
-  if (held !== undefined) return held
-  crops.set(key, 'pending')
-  void host($)
-    .then(h => cropFile(shotIO($), h, file, crop))
-    .catch(() => null)
-    .then(cut => {
-      crops.set(key, cut ?? 'failed')
       $.ui.invalidate('ui.render')
     })
   return 'pending'
@@ -2976,24 +2758,6 @@ function openedPane($: $): void {
   })().catch(() => undefined)
 }
 
-/** A new turn makes any fill still running stale. */
-let deckEpoch = 0
-/**
- * The question the agent asked this turn, which armed the row: the turn's deck is filled for it,
- * never for the reply's own guess at a decision. Null when it asked none.
- */
-let askedThisTurn: WrapUpAsk | null = null
-
-/** A permission ask armed the row this turn: the row is Allow or Deny, and no deck is filled over it. */
-let permissionThisTurn = false
-/** Tool calls the person allowed on the reply row, each to run once when the agent repeats it. */
-const allowedOnce = new Set<string>()
-
-const WAIT_ON_ROW =
-  'This call needs the person\'s approval, which they give on Vantage Point\'s reply row: it shows Allow once and Deny for this call. ' +
-  'End your turn now with one plain sentence saying what you want to run and why. If they allow it, their next message says so: ' +
-  'repeat the same call exactly and it runs once. If they deny it, do not run it.'
-
 /** This session's permission mode, read off its transcript; null when the transcript cannot be read. */
 async function sessionMode($: $): Promise<string | null> {
   const id = await $.session.id()
@@ -3003,187 +2767,6 @@ async function sessionMode($: $): Promise<string | null> {
   if (path === null) return null
   const text = await $.fs.read(path).catch(() => null)
   return typeof text === 'string' ? modeOf(text) : null
-}
-
-/** Whether a phone is attached to this session through Remote Control; false where the engine cannot say. */
-async function onPhone($: $): Promise<boolean> {
-  try {
-    return (await $.session.surfaces()).includes('mobile')
-  } catch {
-    return false
-  }
-}
-
-/** Why a wrap-up question with no declaration goes back to the agent, and what to send instead (issue 167). */
-const declareFirst = (asked: WrapUpAsk) =>
-  `Not shown yet: the Decision pane is empty for "${asked.ask}". Call ${DECIDE_TOOL} with this decision` +
-  (asked.actions.length === 0 ? '' : `, its options including ${asked.actions.map(label => `"${label}"`).join(' and ')} in those words`) +
-  ', then call this tool again with the same ask and buttons.'
-
-/** The question a decision on the row asks, as the deck's fill reads it. */
-const askOf = (asked: HumanQueueDecision): WrapUpAsk => ({ ask: asked.ask, actions: asked.options, sends: asked.sends ?? asked.options })
-/** The decision the agent declared this turn through the decide tool; null when it declared none (issue 167). */
-let declaredThisTurn: HumanQueueDecision | null = null
-/**
- * The declaration also waits in the plugin's store, by session: a release landed mid-turn reloads the mod as the turn
- * ends, and the reloaded mod, its memory empty, showed nothing (0.282.0 and 0.286.0 each dropped one).
- */
-const declaredKey = async ($: $) => `declared-${await $.session.id().catch(() => '?')}`
-async function keepDeclared($: $, held: HumanQueueDecision | null): Promise<void> {
-  declaredThisTurn = held
-  await $.store.set(await declaredKey($), held).catch(() => undefined)
-}
-async function takeDeclared($: $): Promise<HumanQueueDecision | null> {
-  if (declaredThisTurn !== null) return declaredThisTurn
-  const stored = await $.store.get(await declaredKey($)).catch(() => null)
-  return stored !== null && typeof stored === 'object' && Array.isArray((stored as HumanQueueDecision).options) ? stored as HumanQueueDecision : null
-}
-/** Whether this turn's wrap-up question was already sent back once for its declaration (issue 167). */
-let declareAskedThisTurn = false
-/** The session cards the running turn's `start_session` calls proposed (#67). */
-let turnCards: string[] = []
-/** Where each deck fill stopped, newest last: a fill that shows nothing says why here, not nowhere (#109). */
-const DECK_FILLS_KEY = 'deckFills'
-
-async function fillStopped($: $, stage: string, detail = ''): Promise<void> {
-  const held = await $.store.get(DECK_FILLS_KEY).catch(() => null)
-  const kept = Array.isArray(held) ? held.slice(-29) : []
-  await $.store.set(DECK_FILLS_KEY, [...kept, { at: await $.clock.now(), stage, detail: detail.slice(0, 300) }]).catch(() => undefined)
-}
-
-/** What a decision's pages hold, in a line for the fill log: each page's argument count and its pictures. */
-const pagesLine = (held: HumanQueueDecision) =>
-  `pages: ${(held.pages ?? []).map(page => `${page.arguments.length} arguments, ${page.arguments.filter(one => one.picture !== undefined).length} pictures`).join(' | ') || 'none'}`
-
-/** A new decision on the row: the Decision pane starts at its top (spec 171). */
-async function newDecision($: $, held: HumanQueueDecision): Promise<void> {
-  await update($, decision, () => held)
-  await deckToTop($)
-  await retitleShot($).catch(() => undefined)
-}
-
-/** Scrolls the Decision pane to its top: a new decision and a tab press each start there (spec 171). */
-const deckToTop = ($: $) => $.ui.scroll({ in: DECISION_PANE, to: 'start' }).then(() => undefined, () => undefined)
-
-/**
- * Opens the Decision pane on the held decision's recommended tab, at its top: every press that opens it starts there,
- * never on a tab pressed earlier, such as Sources (the owner, spec 176).
- */
-async function openDecisionPane($: $): Promise<void> {
-  const held = await read($, decision)
-  if (held !== null) await update($, deckPage, () => ({ tab: held.recommend, ask: held.ask }))
-  await $.ui.open({ id: DECISION_PANE, title: 'Decision', focus: true })
-  await deckToTop($)
-}
-
-/** A decision's option pages; none for one held across a release from before pages, which draws as one with none. */
-const deckPagesOf = (held: HumanQueueDecision) =>
-  held.pages?.length === held.options.length && held.pages.every(page => Array.isArray(page?.arguments)) ? held.pages : undefined
-
-/** The option tabs in order: the recommended one first, then the rest as declared. */
-const rankedOf = (held: HumanQueueDecision) => [held.recommend, ...held.options.map((_, i) => i).filter(i => i !== held.recommend)]
-
-/** One file of a decision's shots as the shot pane shows it, with the number of the source that cites it; an After keeps its callout. */
-type DeckShot = Pick<ShotFile, 'file' | 'crop' | 'size' | 'scale'> & Pick<HumanQueueShot, 'callout'> & { source: number; alt: string; label: string }
-
-/** Every file the decision's shots draw, in Sources order, a pair's Before ahead of its After (spec 176). */
-function deckShotsOf(held: HumanQueueDecision): DeckShot[] {
-  const pages = deckPagesOf(held)
-  if (pages === undefined) return []
-  return citationsOf(pages, rankedOf(held)).sources.flatMap(source => {
-    const shot = source.rests.kind === 'shot' ? source.rests.shot : undefined
-    return shot === undefined ? [] : filesOf(shot).map(({ which, one }) => ({
-      source: source.n, file: one.file, alt: which === 'Before' ? `${source.claim}, before` : source.claim, label: shotLabel(one, which),
-      ...(one.crop ? { crop: one.crop } : {}), ...(one.size ? { size: one.size } : {}), ...(one.scale ? { scale: one.scale } : {}),
-      ...(which !== 'Before' && shot.callout ? { callout: shot.callout } : {}),
-    }))
-  })
-}
-
-/**
- * Opens the decision's shot at `index` in the shot pane, a tab of its own beside the Decision tab, titled by its
- * file (the owner, 2026-11-14: "could we just open up another tab when clicking on an image?"); ◀ ▶ there step
- * through the rest and retitle it without moving the focus.
- */
-async function openShot($: $, held: HumanQueueDecision, index: number, focus = true): Promise<void> {
-  const one = deckShotsOf(held)[index]
-  if (one === undefined) return
-  await update($, shotView, () => ({ ask: held.ask, index }))
-  await $.ui.open({ id: SHOT_PANE, title: fileName(one.file), ...(focus ? { focus: true } : {}) })
-}
-
-/**
- * Keeps an open shot pane's title to the shot it shows once the decision under it changes: the same question decided
- * again may show another file at its index, or none ("Shot"). Retitled once and with no focus, as the engine's record of the
- * pane says it differs, so the tab the person is on stays theirs and a closed pane stays closed (the design review of
- * 0.282.0: the tab kept its first file's name). A render may not write or open, so this runs where the decision is set.
- */
-async function retitleShot($: $): Promise<void> {
-  const pane = (await $.ui.panes().catch(() => [])).find(one => one.id === SHOT_PANE)
-  if (pane === undefined) return
-  const held = await read($, decision)
-  const at = await read($, shotView)
-  const one = held !== null && at !== null && at.ask === held.ask ? deckShotsOf(held)[at.index] : undefined
-  const title = one === undefined ? 'Shot' : fileName(one.file)
-  if (pane.title !== title) await $.ui.open({ id: SHOT_PANE, title })
-}
-
-/** An asked question's fill stopped: its pane says so rather than sit blank (#160). */
-async function visualsFailed($: $, ask: string): Promise<void> {
-  await update($, decision, held => held?.ask === ask ? { ...held, visualsFailed: true } : held)
-}
-
-/** How often a decision that recommends a session card looks for the card's session (#67). */
-const CARD_POLL_MS = 3000
-
-/**
- * Clears a decision once a session card proposed in its turn has been started: the desktop
- * writes the new session's record, whose `spawnedFrom.taskId` names the card, and raises
- * nothing a mod can hear (#67). Reads only records written since the decision.
- */
-async function watchCards($: $): Promise<void> {
-  const held = await read($, decisionCards)
-  if (held.tasks.length === 0) return
-  const root = (await host($)).desktopSessions
-  if (root === null) return
-  const dirs = async (path: string) => (await $.fs.list(path).catch(() => [])).filter(f => f.kind === 'dir').map(f => `${path}/${f.name}`)
-  for (const account of await dirs(root)) {
-    for (const org of await dirs(account)) {
-      for (const f of await $.fs.list(org).catch(() => [])) {
-        if (f.kind !== 'file' || !f.name.startsWith('local_') || !f.name.endsWith('.json') || f.mtimeMs < held.since) continue
-        const body = await $.fs.read(`${org}/${f.name}`).catch(() => '')
-        const card = typeof body === 'string' ? startedCard(body) : null
-        if (card !== null && held.tasks.includes(card)) {
-          await clearDecision($, 'card started')
-          return
-        }
-      }
-    }
-  }
-}
-
-/**
- * Shows the decision the agent declared this turn (issue 167): no model call. A question the agent asked on the row
- * keeps its own buttons, so a declaration naming other options shows nothing.
- */
-async function showDeclared($: $, declaredHere: HumanQueueDecision, wrap: WrapUpAsk | null, epoch: number, cards: readonly string[], asked: boolean): Promise<void> {
-  const parsed = asked && wrap !== null ? asButtons(declaredHere, wrap.actions) : declaredHere
-  if (parsed === null) {
-    await fillStopped($, 'options', JSON.stringify({ declared: declaredHere.options, asked: wrap?.actions ?? [] }))
-    if (epoch === deckEpoch && wrap !== null) await visualsFailed($, wrap.ask)
-    return
-  }
-  if (epoch !== deckEpoch) return fillStopped($, 'stale', 'a new turn started before the decision showed')
-  const shown = parsed
-  const sends = optionSends(shown.options, wrap)
-  await newDecision($, { ...shown, sends })
-  await update($, deckPage, () => ({ tab: shown.recommend, ask: shown.ask }))
-  void fillStopped($, 'shown', pagesLine(shown))
-  const since = await $.clock.now()
-  await update($, decisionCards, () => ({ tasks: [...cards], since }))
-  // The recommended option waits in the empty prompt box as a dim suggestion, Tab to take.
-  const recommended = sends[shown.recommend]
-  if (recommended !== undefined) void $.prompt.suggest({ text: recommended }).catch(() => undefined)
 }
 
 // The subagents row (issue #22): one fact about one subagent, from any hook.
@@ -3238,28 +2821,6 @@ function readerIO($: $): ReaderIO {
   }
 }
 
-/** Every AskUserQuestion call the hook saw, newest last, for finding a dialog that slipped through. */
-const ASK_LOG_KEY = 'askLog'
-const ASK_LOG_KEPT = 50
-
-/** Where a question went: refused onto the row, left to the dialog, or refused by the catch. */
-type AskOutcome = 'row' | 'dialog' | 'failed'
-
-async function logAsk($: $, outcome: AskOutcome, why?: string): Promise<void> {
-  try {
-    const entry = { at: await $.clock.now(), session: await $.session.id().catch(() => null), outcome, ...(why === undefined ? {} : { why }) }
-    const kept = await $.store.get(ASK_LOG_KEY)
-    await $.store.set(ASK_LOG_KEY, [...(Array.isArray(kept) ? kept : []), entry].slice(-ASK_LOG_KEPT))
-  } catch {
-    // The log is telemetry: a failed write never changes where the question goes.
-  }
-}
-
-const ON_ROW =
-  'That question is in Vantage Point\'s reply row now, with its options and the recommended one first. Do not ask it again in a dialog. End your turn with the question in one plain sentence; the person\'s choice comes back as their next message. If you call a wrap-up tool, give it a recap only, with no question or buttons: the desktop hides the reply row while that box shows.'
-const IN_PROSE =
-  'The question dialog is unavailable for this question. End your turn with the question and its options in plain sentences; the person\'s choice comes back as their next message.'
-
 /**
  * The sessions that leave the task list to the app, by `$.session.id()`: the band draws it in every
  * other (the owner, 2026-10-24, issue 104). `/vantage-point steps` or the show tool turns one off or back on.
@@ -3272,30 +2833,6 @@ const STEPS_OFF_KEY = 'stepsOffSessions'
 let renamesPlans = false
 /** The band's size as it last drew, for the show tool's reply to an agent staging a shot. */
 let bandSeen = { maxRows: 0, columns: 0 }
-
-/** The sessions that lay every argument picture out in the headless browser, not just free-form ones (spec 181). */
-const LAYOUT_CHECK_KEY = 'layoutCheckSessions'
-
-async function layoutCheckSessions($: $): Promise<string[]> {
-  const held = await $.store.get(LAYOUT_CHECK_KEY)
-  return Array.isArray(held) ? held.filter((id): id is string => typeof id === 'string') : []
-}
-
-const layoutCheckOn = async ($: $) => {
-  const id = await $.session.id().catch(() => null)
-  return id !== null && (await layoutCheckSessions($)).includes(id)
-}
-
-/** Turns the browser layout check on for every picture in this session, or back to free-form ones only, and says which. */
-async function toggleLayoutCheck($: $): Promise<string> {
-  const id = await $.session.id()
-  const on = await layoutCheckSessions($)
-  const was = on.includes(id)
-  await $.store.set(LAYOUT_CHECK_KEY, was ? on.filter(other => other !== id) : [...on, id])
-  return was
-    ? 'Layout check back to free-form pictures only: a picture built from the design system\'s layout classes is not laid out in a browser.'
-    : 'Layout check on for every picture in this session: each one is laid out in a headless browser before the Decision pane takes it.'
-}
 
 async function stepsOffSessions($: $): Promise<string[]> {
   const held = await $.store.get(STEPS_OFF_KEY)
@@ -3384,49 +2921,9 @@ async function replaySteps($: $): Promise<void> {
   await update($, steps, () => stepsOfCalls(calls))
 }
 
-/**
- * The model's stream with every wrap-up call's question and buttons cut before the app sees
- * them, since the app draws its next-step box from the call as streamed and hides the band
- * under it. The call's arguments are held until they parse whole, then go on as one piece,
- * and the question arms the reply row instead. Anything else streams as it came.
- */
-async function* withoutWrapUpBox(
-  stream: AsyncGenerator<TurnStepChunk, TurnStepResult>,
-  arm: (asked: HumanQueueDecision) => Promise<void>,
-): AsyncGenerator<TurnStepChunk, TurnStepResult> {
-  const wrapUps = new Set<number>()
-  const held = new Map<number, TurnStepChunk[]>()
-  const pieces = (index: number) => (held.get(index) ?? []).map(chunk => (chunk.kind === 'input' ? chunk.json : '')).join('')
-  while (true) {
-    const step = await stream.next()
-    if (step.done) {
-      // Arguments that never parsed go on as the model wrote them.
-      for (const chunks of held.values()) yield* chunks
-      return step.value
-    }
-    const chunk = step.value
-    if (chunk.kind === 'tool' && chunk.name === WRAP_UP_TOOL) wrapUps.add(chunk.index)
-    if (chunk.kind !== 'input' || !wrapUps.has(chunk.index)) {
-      yield chunk
-      continue
-    }
-    held.set(chunk.index, [...(held.get(chunk.index) ?? []), chunk])
-    const read = boxlessWrapUp(pieces(chunk.index))
-    if (read === 'partial') continue
-    const chunks = held.get(chunk.index)!
-    held.delete(chunk.index)
-    wrapUps.delete(chunk.index)
-    if (read.decision !== null) await arm(read.decision).catch(() => undefined)
-    if (read.json === null) yield* chunks
-    else yield { kind: 'input', index: chunk.index, json: read.json }
-  }
-}
-
-export const register: Register = (on, _options) => {
+export const register: Register = (on, options) => {
   on('session.start', async ($, e, next) => {
     seen = { mtime: -1, size: -1 }
-    // The decision is not cleared here: a plugin reload starts the session again,
-    // and the reply it belongs to is still the last one. A new turn or /clear clears it.
     await update($, seenWaiting, () => null)
     await update($, unseenSince, () => null)
     await update($, agentBranch, () => ({ state: 'unknown' as const, key: null, branch: null }))
@@ -3438,7 +2935,6 @@ export const register: Register = (on, _options) => {
     // Ready for agent became the Frontier's All repositories scope (issue 142): a tab a release before left open draws nothing, so it closes.
     if ((await $.ui.panes().catch(() => [])).some(pane => pane.id === 'human-queue-ready')) await $.ui.close({ id: 'human-queue-ready' }).catch(() => undefined)
     watchSubagents($)
-    $.clock.every(CARD_POLL_MS, () => void watchCards($).catch(() => undefined))
     await $.tool.register({
       name: 'review',
       description:
@@ -3471,23 +2967,6 @@ export const register: Register = (on, _options) => {
           detail: { type: 'string', description: 'One or two sentences the person sees when they open the card: the goal and where it stands.' },
         },
         required: ['task'],
-      },
-    })
-    await $.tool.register({
-      name: 'decide',
-      description: DECIDE_DESCRIPTION,
-      // Behind ToolSearch, agents skipped it and the pane stayed empty (issue 167): its schema rides in the prompt.
-      isDeferred: false,
-      inputSchema: {
-        type: 'object',
-        properties: {
-          headline: { type: 'string' },
-          ask: { type: 'string' },
-          options: { type: 'array', items: { type: 'string' } },
-          recommend: { type: 'string' },
-          pages: { type: 'array', items: { type: 'object' } },
-        },
-        required: ['headline', 'ask', 'options', 'recommend', 'pages'],
       },
     })
     // The tool each update_plan call is renamed to in the stream (issue 104): the same input, the app's reply.
@@ -3571,11 +3050,6 @@ export const register: Register = (on, _options) => {
   })
 
   // A turn may switch branches or move into a worktree: read the ticket again.
-  // The decision stays through the reply and a plugin reload; the next turn and /clear clear it.
-  // The deck fills itself too (issue #14): a regex on the reply or a wrap-up ask (issue #21), a Haiku gate, a
-  // tool-less fork that writes the deck, then a Haiku pass that shortens a field past its room. The
-  // band shows nothing new until the deck is filled. A question the agent asked this turn
-  // keeps the row: the reply and its wrap-up box only restate it.
   on('turn.complete', async ($, e, next) => {
     // A Keep warm ping's turn leaves the band as it was, and one that missed the cache stops the
     // pinging; a real turn is the person acting, so the stop counts from it (issue #60).
@@ -3601,33 +3075,10 @@ export const register: Register = (on, _options) => {
     const result = await next(e)
     // A turn that ends normally checks off its last step, as the app's own list does (issue 183).
     if (e.agentId === undefined && e.reason === 'answer' && (await read($, stepsHere))) await update($, steps, atTurnEnd)
-    if (e.agentId === undefined) {
-      // Read off the reply's text alone, so the Tickets page needs no model call.
-      const tickets = e.reason === 'answer' ? await ticketsOf($, e.answer) : []
-      await update($, replyTickets, () => tickets)
-      void readCards($, tickets).catch(() => undefined)
-    }
     // The tour's Reader stop asked for this reply: it plays as it lands.
     if (e.agentId === undefined && e.reason === 'answer' && readsNextReply) {
       readsNextReply = false
       void startReader(readerIO($), false).catch(() => undefined)
-    }
-    if (e.agentId === undefined && e.reason === 'answer') {
-      // A desktop agent may ask in the wrap-up box and write nothing after it.
-      const epoch = deckEpoch
-      const cards = turnCards
-      const asked = askedThisTurn
-      const permission = permissionThisTurn
-      void (async () => {
-        const declaredHere = await takeDeclared($)
-        await keepDeclared($, null)
-        if (permission) return
-        // No declaration, no pages: a question asked on the row keeps its buttons, and nothing is guessed from the reply.
-        if (declaredHere === null) return fillStopped($, 'none', asked === null ? 'no question' : 'asked, not declared')
-        if (asked !== null) return showDeclared($, declaredHere, asked, epoch, cards, true)
-        const wrap = wrapUpAsk(await $.session.messages().catch(() => []))
-        return showDeclared($, declaredHere, wrap, epoch, cards, false)
-      })().catch(() => undefined)
     }
     return result
   })
@@ -3645,13 +3096,8 @@ export const register: Register = (on, _options) => {
   })
 
   on('turn.step', async function* ($, e, next) {
-    const arm = async (asked: HumanQueueDecision) => {
-      await newDecision($, asked)
-      askedThisTurn = askOf(asked)
-    }
     // Where the band draws the task list, the app must not: every update_plan call is renamed in the stream (issue 104).
-    const main = e.agentId === undefined ? withoutWrapUpBox(next(e), arm) : next(e)
-    const result = yield* (e.agentId === undefined && renamesPlans ? renamedPlans(main) : main)
+    const result = yield* (e.agentId === undefined && renamesPlans ? renamedPlans(next(e)) : next(e))
     if (e.agentId === undefined && result.usage != null) await touchSessionCache($)
     if (e.agentId === undefined && result.usage != null && pingTurn !== null && pingTurn === e.turnId && missedCache(result.usage)) pingMissed = true
     if (e.agentId !== undefined && result.usage != null) {
@@ -3663,16 +3109,6 @@ export const register: Register = (on, _options) => {
         outTokens: m.outTokens + u.output_tokens,
         context: u.input_tokens + u.cache_read_input_tokens + u.cache_creation_input_tokens,
       }))
-    }
-    return result
-  })
-
-  // A card this turn proposes may be started from its chip, which no event reports (#67).
-  on('tool.call', { tool: 'mcp__ccd_session__start_session' as typeof TOOL }, async ($, e, next) => {
-    const result = await next(e)
-    if (e.agentId === undefined && result.deny === undefined) {
-      const card = proposedCard(result.text ?? JSON.stringify(result.result ?? ''))
-      if (card !== null) turnCards = [...turnCards, card]
     }
     return result
   })
@@ -3751,26 +3187,12 @@ export const register: Register = (on, _options) => {
         return next(e)
       }
     }
-    // The person's pressed answer has reached the agent: its own turn starts (issue 168).
-    if (e.agentId === undefined) {
-      const waiting = sentText(await read($, decision))
-      if (waiting !== null && e.text.includes(waiting)) await clearDecision($, 'sent answer arrived')
-    }
-    deckEpoch += 1
-    askedThisTurn = null
-    await keepDeclared($, null)
-    declareAskedThisTurn = false
-    permissionThisTurn = false
-    turnCards = []
     if (e.agentId === undefined) renamesPlans = await renamesHere($)
     await takeState($).catch(() => undefined)
-    // The row waits for the person: their message or a press clears it, never a turn they did not
-    // start (a background task's notification, another session's message, a scheduled prompt).
     return next(e)
   })
 
   on('session.end', async ($, e, next) => {
-    if (e.reason === 'clear') await clearDecision($, 'session cleared')
     agentReadEpoch += 1
     stateTaken = undefined
     // A /clear starts a new conversation: rulings no longer go back to the old one.
@@ -3804,82 +3226,9 @@ export const register: Register = (on, _options) => {
     }
     if (mode === 'steps') return { text: await toggleSteps($) }
     if (mode === 'banner') return { text: await toggleBanner($) }
-    if (mode === 'layout-check') return { text: await toggleLayoutCheck($) }
     if (mode === 'native' || mode === 'picture') await update($, cardMode, () => mode)
     await openPane($)
     return { text: await summary($, await openRequests($), await read($, github)) }
-  })
-
-  // A question the agent asks is not drawn in the native dialog. The reply row shows its
-  // first question's options with the recommended one leading, and the person answers by
-  // pressing one, which sends it as their reply. The call is refused, so the dialog never
-  // renders. A subagent's question, or one whose input is not a question, keeps the dialog:
-  // a subagent cannot take an answer that arrives as the person's next message.
-  // The engine runs a failed hook's tool, so the catch refuses the dialog in its place.
-  on('tool.call', { tool: 'AskUserQuestion' }, async ($, e, next) => {
-    if (e.agentId !== undefined) {
-      await logAsk($, 'dialog', 'subagent')
-      return next(e)
-    }
-    const asked = decisionOfQuestions((e as unknown as { questions?: unknown }).questions)
-    if (asked === null) {
-      await logAsk($, 'dialog', 'not a question with 2-4 options')
-      return next(e)
-    }
-    await newDecision($, asked)
-    askedThisTurn = askOf(asked)
-    await logAsk($, 'row')
-    return { deny: ON_ROW }
-  }).catch(async ($, e, next) => {
-    if (next.called) return next(e)
-    const asked = e.agentId === undefined ? decisionOfQuestions((e as unknown as { questions?: unknown }).questions) : null
-    if (asked === null) return next(e)
-    const armed = await newDecision($, asked).then(() => true, () => false)
-    askedThisTurn = askOf(asked)
-    await logAsk($, 'failed', `${next.error.kind}${next.error.message === undefined ? '' : `: ${next.error.message}`}${armed ? '' : ', row not armed'}`)
-    return { deny: armed ? ON_ROW : IN_PROSE }
-  })
-
-  // While a phone is attached through Remote Control, a call the mode would put to the person asks on
-  // the reply row instead of the app's prompt: the call is refused with Allow once and Deny on the row,
-  // and an Allow lets the agent's repeat of the same call run once. With no phone attached, a subagent's
-  // call, a query, a mode whose asks the person does not answer (auto, plan, dontAsk), and a tool that
-  // asks in a dialog of its own keep the native prompt; a failed hook leaves the engine's ask.
-  on('tool.check', async ($, e, next) => {
-    const verdict = await next(e)
-    if (verdict.decision !== 'ask' || e.tool_use_id === undefined || e.agentId !== undefined || PERSON_TOOLS.has(e.tool)) return verdict
-    // Only an ask put to the person moves: in auto mode the classifier answers it, and an unread mode stays native.
-    if (!ROW_MODES.has((await sessionMode($).catch(() => null)) ?? '')) return verdict
-    // At the desk the app's own prompt answers it; the row is for the phone.
-    if (!(await onPhone($))) return verdict
-    if (allowedOnce.delete(callKey(e.tool, e.input))) return { decision: 'allow', reason: 'The person allowed this call on the reply row.' }
-    const asked = decisionOfPermission(e.tool, e.input)
-    await newDecision($, asked)
-    permissionThisTurn = true
-    await logAsk($, 'row', `permission: ${e.tool}`)
-    return { decision: 'deny', reason: WAIT_ON_ROW }
-  })
-
-  // The desktop hides the whole band while a wrap-up box with a question shows, so the
-  // question moves to the reply row and the box goes through as its recap alone, which
-  // draws nothing. A press sends the button's message, as the box's button would.
-  on('tool.call', { tool: WRAP_UP_TOOL as typeof TOOL }, async ($, e, next) => {
-    if (e.agentId !== undefined) return next(e)
-    const input = e as unknown as Record<string, unknown>
-    // The stream already moved the question to the row (withoutWrapUpBox). Undeclared, the pane would be empty:
-    // the call goes back once for the declaration, and a second wrap-up goes through whatever it holds (issue 167).
-    const asked = decisionOfWrapUp(input)
-    const question = asked !== null ? askOf(asked) : askedThisTurn
-    if (question !== null && declaredThisTurn === null && !permissionThisTurn && !declareAskedThisTurn) {
-      declareAskedThisTurn = true
-      await fillStopped($, 'sent back', question.ask)
-      return { deny: declareFirst(question) }
-    }
-    if (asked === null) return next(e)
-    await newDecision($, asked)
-    askedThisTurn = askOf(asked)
-    const { ask: _ask, actions: _actions, blocked: _blocked, ...recap } = input
-    return next(recap as unknown as typeof e)
   })
 
   // The engine types a plugin's tools from the last load, so a tool new in this
@@ -3921,51 +3270,6 @@ export const register: Register = (on, _options) => {
     return result
   })
 
-  // The decide tool writes nothing outside the session's own pane, so it never asks (issue 167).
-  on('tool.check', { tool: DECIDE_TOOL as typeof TOOL }, async () => ({ decision: 'allow', reason: 'It only fills the Decision pane.' }))
-
-  // The picture reference the description has no room for (issue 185): sent once a session, on the first reply that
-  // names an undrawn argument or refuses a picture, so the agent learns the classes where it needs them.
-  let referenceSent = false
-  const withReference = (text: string, needs: boolean) => {
-    if (!needs || referenceSent) return text
-    referenceSent = true
-    return `${text}\n\nHow to draw a picture:\n${PICTURE_REFERENCE}`
-  }
-
-  // The agent's declaration, checked here and shown when its turn ends (issue 167).
-  on('tool.call', { tool: DECIDE_TOOL as typeof TOOL }, async ($, e) => {
-    if (e.agentId !== undefined) return { deny: 'Only the session\'s own agent declares a decision; a subagent reports to it instead.' }
-    const { tool: _tool, tool_use_id: _id, agentId: _agent, ...input } = e as unknown as Record<string, unknown>
-    // Each argument's source is checked against what this session read and ran, the files as they read now (spec 171).
-    const messages = await $.session.messages().catch(() => [])
-    const cwd = await $.session.cwd()
-    const readFile = async (path: string) => {
-      const body = await $.fs.read(resolveIn(cwd, path)).catch(() => null)
-      return typeof body === 'string' ? body : null
-    }
-    // A shot source is cut and encoded here, every shot at once, inside the hook's ten seconds (spec 176).
-    const checked = await declared(input, messages, readFile, { cwd, encode: shotEncoder(shotIO($), await host($)) })
-    if ('refused' in checked) {
-      await fillStopped($, 'refused', checked.refused.join('; '))
-      const why = `Not shown. Fix these and call decide again:\n${checked.refused.map(one => `- ${one}`).join('\n')}`
-      return { deny: withReference(why, checked.refused.some(one => one.includes('picture'))) }
-    }
-    // A picture whose content runs past its stated height is refused once a browser has laid it out (issue 175);
-    // a check that cannot run lets the picture through, since the pane draws it at its stated size either way.
-    const { over, unchecked } = await overflowing($, checked.decision)
-    if (over.length > 0) {
-      await fillStopped($, 'refused', over.join('; '))
-      return { deny: `Not shown. Fix these and call decide again:\n${over.map(one => `- ${one}`).join('\n')}` }
-    }
-    await keepDeclared($, checked.decision)
-    void fillStopped($, 'declared', pagesLine(checked.decision))
-    const skipped = unchecked.length === 0 ? '' : ` Not checked for overflow, so drawn at the height you stated: ${unchecked.join('; ')}.`
-    // What would draw more is said, never refused (issue 180): the agent may call again with it drawn, and the newer call wins.
-    const more = checked.notes.length === 0 ? '' : `\nTo show more, call decide again with these drawn:\n${checked.notes.map(one => `- ${one}`).join('\n')}`
-    return { result: withReference(`The Decision pane shows it when your turn ends. Ask your question in a sentence; the pane holds the case.${skipped}${more}`, checked.notes.length > 0) }
-  })
-
   on('tool.call', { tool: TASK_TOOL as typeof TOOL }, async ($, e) => {
     const input = e as unknown as { task?: unknown; detail?: unknown }
     const title = typeof input.task === 'string' ? input.task.trim().replace(/\s+/g, ' ') : ''
@@ -3979,7 +3283,7 @@ export const register: Register = (on, _options) => {
   on('prompt.compose', async ($, e, next) => {
     const composed = await next(e)
     const state = stateTaken !== undefined ? stateTaken : await takeState($).catch(() => null)
-    const gist = await readerGist($)
+    const gist = await readerGist($, options.readerGist)
     return {
       sections: [
         ...composed.sections,
@@ -3990,13 +3294,6 @@ export const register: Register = (on, _options) => {
             `The person sees what you are working on in a band above their prompt. When you start a task, or your task ` +
             `changes, call ${TASK_TOOL} with it in under ten words and a sentence of detail; call it with an empty task ` +
             `when you finish and hand back to them.`,
-        },
-        {
-          id: 'vantage-point:decide',
-          scope: 'session' as const,
-          text:
-            `When your reply asks the person to choose between options or approve a step, call ${DECIDE_TOOL} in that ` +
-            `turn with the decision, before you end it: it fills the Decision pane, which shows nothing without it.`,
         },
         ...(gist ? [{ id: 'vantage-point:gist', scope: 'session' as const, text: GIST_SECTION }] : []),
         ...(state === null ? [] : [{ id: STATE_SECTION, scope: 'session' as const, text: state }]),
@@ -4068,8 +3365,6 @@ export const register: Register = (on, _options) => {
         return { drop: 'A fresh agent acted on the rulings, so this cold session was not woken. Its report is under ← for agents.' }
       }
     }
-    if ((await read($, decision)) !== null) await logRow($, 'prompt', `${JSON.stringify(e.origin)} ${e.text.slice(0, 24)}`)
-    if (CAPTURED.has(e.origin.kind) && e.text.trim() !== '') await clearDecision($, `prompt ${e.origin.kind}`)
     const target = await read($, capture)
     if (target === null || !CAPTURED.has(e.origin.kind) || e.text.trim() === '') return next(await withStepsNote($, e))
     await update($, capture, () => null)
@@ -4263,7 +3558,6 @@ export const register: Register = (on, _options) => {
           }
     const observed = await read($, observations)
     const now = await $.clock.now()
-    const showing = e.props.view.agentId === undefined ? await read($, decision) : null
     const stage = ticket?.status === 'Moving' ? ticket.stage : ticket?.status ?? null
     const isIdle = work === null && branch.state === 'none'
     // Off a ticket, the agent row answers "what's next?" from this project's frontier
@@ -4274,7 +3568,7 @@ export const register: Register = (on, _options) => {
       : heldFrontier.state === 'read'
         ? nextItem !== null ? { chip: 'next', label: `#${nextItem.number} ${nextItem.title}` } : { chip: '', label: 'Idle' }
         : heldFrontier.state === 'failed' ? { chip: '', label: 'Frontier unavailable' } : null
-    const hasAgentObservation = work !== null || isIdle || showing !== null
+    const hasAgentObservation = work !== null || isIdle
     const { Box, Button, Text } = $.ui.resolve(e)
     const shown = await read($, peek)
     // The numbers share one column, so both titles start at one edge.
@@ -4399,7 +3693,6 @@ export const register: Register = (on, _options) => {
           )}
         </Box>
       )
-    const openDecision = () => openDecisionPane($)
     const openReader = () => startReader(readerIO($), e.props.isWorking)
     const openFirst = first === undefined ? null : () => openAsk($, qidOf(first))
     // The subagents row (issue #22): only once this session has spawned one. The
@@ -4543,12 +3836,12 @@ export const register: Register = (on, _options) => {
       </Box>
     )
     // The rows the agent card shares the band with (issue 104): the agent and you rows, the subagents
-    // row and its open outline, and the reply above them.
+    // row and its open outline.
     bandSeen = { maxRows: e.props.maxRows, columns: e.props.bodyColumns }
     // The card's first line, cut at a word to what its Open task and Close leave of the band's columns.
     const firstLine = Math.max(8, Math.floor((e.props.bodyColumns - 6 - 2 * (PILL_CELLS + 1) - Math.ceil('Open task Close'.length / perCell)) * perCell) - 1)
-    const pillRows = 2 + (team.length + tasks.length === 0 ? 0 : 1) + (showing === null ? 0 : 1)
-    const textLines = (teamOpen ? outlined : 0) + (showing === null ? 0 : showing.options.length)
+    const pillRows = 2 + (team.length + tasks.length === 0 ? 0 : 1)
+    const textLines = (teamOpen ? outlined : 0)
     // The strip draws at its own height above everything, and the band scrolls to hold it: the owner
     // found a strip cut to the band's spare rows too scrunched and accepted the scroll (issue 119).
     const stripWidth = bannerWidth(e.props.bodyColumns)
@@ -4560,7 +3853,6 @@ export const register: Register = (on, _options) => {
     // card is open, whose height the band does not know.
     const cardOpen = (shown === 'human' && first !== undefined && openFirst !== null) || (shown === 'agent' && work !== null)
     const bandRows: BandRow[] = [
-      ...(showing === null ? [] : ['pill' as const, ...showing.options.map(() => 'text' as const)]),
       'pill',
       ...(team.length + tasks.length === 0 ? [] : ['pill' as const, ...Array.from({ length: teamOpen ? outlined : 0 }, () => 'text' as const)]),
       'pill',
@@ -4579,42 +3871,6 @@ export const register: Register = (on, _options) => {
           ? null
           : card('human', label(first), gist(first.body), { label: 'Open in human queue', run: openFirst })}
         {work === null ? null : card('agent', work.heading, work.body, work.action, heldSteps, stepLines)}
-        {showing === null ? null : (
-          // The reply sits above the agent row, as the Jev quotes did: the band grows
-          // upward from the prompt, so the agent and you rows never move under the eye.
-          <Box key="hq-reply" flexDirection="row" columnGap={1}>
-            <Box width={labelWidth} flexShrink={0} />
-            <Box width={1} flexShrink={0} />
-            {chipWidth === 0 ? null : <Box width={chipWidth} flexShrink={0} />}
-            {/* An outline, the question the parent and each option a child on its own line,
-                the recommended one first and green, the rest dim: a brain reads an indented
-                outline as a graph at a glance. */}
-            <Box flexDirection="column" flexGrow={1} flexShrink={1} minWidth={0}>
-              <Button key="decision-headline" label={showing.headline} plain onPress={openDecision} />
-              {/* Each option sends itself as the person's prompt (issue #22). The desktop paints a
-                  Button's text in its own colour, so the recommended one's green is a dot beside it. */}
-              {/* A pressed option waits for the running turn to end (issue 168): it stays, sent, with nothing to press twice. */}
-              {showing.sent !== undefined ? (
-                <Box key="decision-sent" flexDirection="row" columnGap={1} paddingLeft={2}>
-                  <Text color={RECOMMENDED} bold>●</Text>
-                  <Text>{showing.options[showing.sent] ?? ''}</Text>
-                  <Text dimColor wrap="wrap">sent, reaches the agent when its turn ends</Text>
-                </Box>
-              ) : [showing.recommend, ...showing.options.map((_, i) => i).filter(i => i !== showing.recommend)].map(i => [i, showing.options[i] as string] as const).map(([i, option]) => (
-                <Box key={`decision-option-${i}`} flexDirection="row" columnGap={1} paddingLeft={2}>
-                  {i === showing.recommend ? <Text color={RECOMMENDED} bold>●</Text> : <Text dimColor>●</Text>}
-                  <Button
-                    key={`decision-send-${i}`}
-                    label={option}
-                    plain
-                    {...(i === showing.recommend ? {} : { dimColor: true })}
-                    onPress={() => sendChoice($, showing, i, 'row press')}
-                  />
-                </Box>
-              ))}
-            </Box>
-          </Box>
-        )}
         {row(
           hasAgentObservation ? 'hq-agent' : 'hq-global-ready',
           !hasAgentObservation ? [...rowLabel('agent-label', 'agent', null), <Text key="agent-unknown" dimColor>—</Text>] : [
@@ -4947,8 +4203,8 @@ export const register: Register = (on, _options) => {
     // Folded, the footer has room for the minutes alone: the context ran on in their Text and cut them to `59…`.
     const context = label === null || fold !== null ? null : <Text color={(usage?.percent ?? 0) >= CONTEXT_HIGH ? SIGNAL_YELLOW : QUIET}>{label}</Text>
     // The folded band (issue 162): ↗ first, which brings the band back, then 📖, then 👤 and this project's asks,
-    // which opens the human queue, then 🤖 and this project's ready tickets, which opens the Decision pane (the
-    // owner, 2026-11-10). The emoji keep their colours in a pill, as 📖 does, and say what each number counts.
+    // which opens the human queue, then 🤖 and this project's ready tickets, which opens the Frontier.
+    // The emoji keep their colours in a pill, as 📖 does, and say what each number counts.
     return (
       <Box flexDirection="row" alignItems="center" columnGap={1}>
         {engine}
@@ -4956,7 +4212,7 @@ export const register: Register = (on, _options) => {
           <Button key="expand-band" label="↗" onPress={() => update($, bandMinimized, () => false)} />,
           <Button key="open-reader" label="📖" onPress={() => startReader(readerIO($), turnRunning)} />,
           <Button key="fold-you" label={`👤 ${fold.waiting}`} onPress={() => openPane($)} />,
-          <Button key="fold-agent" label={`🤖 ${fold.ready ?? '—'}`} onPress={() => openDecisionPane($)} />,
+          <Button key="fold-agent" label={`🤖 ${fold.ready ?? '—'}`} onPress={() => openFrontier($)} />,
         ]}
         {/* The warm-cache count opens the Caches pane, the Cache label beside it saying what it counts (ADR 0007).
             With the band folded into the footer the word and the context go and the coloured minutes stay, or the footer cuts them. */}
@@ -5161,499 +4417,6 @@ export const register: Register = (on, _options) => {
             ))}
           </Box>
         )}
-      </Box>
-    )
-  })
-
-  // The Decision pane the reply row opens (spec 171, ADR 0054): the question, a tab per option with the recommended one
-  // first and open, and the selected option's checked case in native elements as a report (spec 176): each argument's
-  // exhibit under its claim, then the risk, why not and Choose this. Every tab scrolls (ADR 0053). Sources follows the
-  // options: every source the pages cite, numbered as their tags are, then the issues the reply names.
-  on('ui.render', { component: 'Pane', requestId: DECISION_PANE }, async ($, e) => {
-    const elements = $.ui.resolve(e)
-    const { Box, Button, Markdown, Text } = elements
-    const Svg = e.surface !== 'terminal' && 'Svg' in elements ? elements.Svg : undefined
-    const held = await read($, decision)
-    if (held === null) return <Text dimColor>No decision is open.</Text>
-    const at = await read($, deckPage)
-    const replied = await read($, replyTickets)
-    const cards = await read($, ticketStates)
-    const openRows = await read($, ticketOpen)
-    const caption = takesNewProps(await engineBase($)) ? { size: 'caption' as const } : {}
-    // Pictures fill the top of the body's width range, so their right edges meet the text's (issue 165's rule).
-    const room = cardWidth(e.props.bodyColumns)
-    const rule = room + Math.round(2 * DECK_COLUMN_PT)
-    const pages = deckPagesOf(held)
-    const sourcesTab = held.options.length
-    // A tab is its option's index, so a page stays with its option when the wrap-up's buttons relabel it (`asButtons`).
-    const ranked = rankedOf(held)
-    // With no pages there are no tabs: the tickets the reply names sit under the one line instead. With pages, Sources
-    // follows the options: every argument cites one (spec 176).
-    const tabs = pages === undefined ? [] : [...ranked, sourcesTab]
-    const shown = at.ask === held.ask && tabs.includes(at.tab) ? at.tab : tabs[0] ?? held.recommend
-    const labelOf = (tab: number) => held.options[tab] ?? 'Sources'
-    const pick = (tab: number) => async () => {
-      await update($, deckPage, () => ({ tab, ask: held.ask }))
-      await deckToTop($)
-    }
-    // The selected tab's label is white over a white bar; the others grey with none. The recommended option keeps its
-    // green dot. Tabs that would not fit one row stack, and the bar moves to the selected one's left edge, where an
-    // underline between two stacked labels read as a divider (the design review of #134).
-    const tabWidth = (tab: number) => Math.ceil(sfWidth(labelOf(tab), 13) * 1.02 + (tab < sourcesTab ? 32 : 16))
-    const stacked = tabs.reduce((sum, tab) => sum + tabWidth(tab), 0) + (tabs.length - 1) * 2 * DECK_COLUMN_PT > room
-    const bar = (key: string, width: number, height: number, isOn: boolean, alt: string) =>
-      Svg === undefined ? null : (
-        <Box key={key}>
-          <Svg source={`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="${width}" height="${height}" fill="${isOn ? TEXT : GROUND}"/></svg>`}
-            width={width} height={height} alt={alt} />
-        </Box>
-      )
-    const tabRow = tabs.length === 0 ? null : (
-      <Box key="deck-tabs" flexDirection="column">
-        <Box key="deck-tab-row" flexDirection={stacked ? 'column' : 'row'} columnGap={2}>
-          {tabs.map(tab => {
-            const label = labelOf(tab)
-            const id = tab < sourcesTab ? String(tab) : label
-            const alt = tab === shown ? `${label}, selected` : label
-            const named = (
-              <Box key={`deck-tablabel-${id}`} flexDirection="row" columnGap={1} alignItems="center">
-                {stacked ? bar(`deck-tabbar-${id}`, 2, 18, tab === shown, alt) : null}
-                {tab >= sourcesTab ? null : tab === held.recommend ? <Text color={RECOMMENDED}>●</Text> : <Text dimColor>●</Text>}
-                <Button key={`deck-tab-${id}`} plain label={label} {...(tab === shown ? {} : { dimColor: true })} onPress={pick(tab)} />
-              </Box>
-            )
-            return (
-              <Box key={`deck-tabcol-${id}`} flexDirection="column">
-                {named}
-                {stacked ? null : bar(`deck-tabbar-${id}`, tabWidth(tab), 2, tab === shown, alt)}
-              </Box>
-            )
-          })}
-        </Box>
-        {Svg === undefined ? null : (
-          // A pane's Svg takes pixels only, and `room` falls a few short of the body's edge: drawn a column wider, clipped to it.
-          <Box key="deck-tab-rule" width="100%" overflow="hidden">
-            <Svg source={`<svg xmlns="http://www.w3.org/2000/svg" width="${rule}" height="1"><rect width="${rule}" height="1" fill="${REST_LINE}"/></svg>`}
-              width={rule} height={1} alt="The tabs' rule" />
-          </Box>
-        )}
-      </Box>
-    )
-    // A dim caption over its line, the one layout for risk, fallback and why not, and the one heading style the page's
-    // sections share with "Why not the others" (the design reviews, 2026-11-14).
-    const labelOver = (key: string, rows: { label: string; text: string }[]) => (
-      <Box key={key} flexDirection="column" rowGap={1}>
-        {rows.map((row, n) => (
-          <Box key={`${key}-${n}`} flexDirection="column">
-            <Text dimColor wrap="wrap" {...caption}>{row.label}</Text>
-            <Text wrap="wrap">{row.text}</Text>
-          </Box>
-        ))}
-      </Box>
-    )
-    // Every source the pages cite, once, numbered in order of first citation across the tabs (spec 176).
-    const citations = pages === undefined ? { sources: [], tags: [] } : citationsOf(pages, ranked)
-    // Every shot the decision draws opens in the shot pane, a tab of its own (the owner, 2026-11-14), in Sources order.
-    const seen = deckShotsOf(held)
-    // ⛶ (EXPAND) under a shot the pane draws, for the source numbered `source`, `offset` into its files (a pair's After
-    // is 1): the expand glyph alone in a Button, where "Full size" restated the glyph (the owner, 2026-11-14).
-    const fullButton = (key: string, source: number, offset = 0) => {
-      const index = seen.findIndex(one => one.source === source)
-      return index < 0 || Svg === undefined ? null : (
-        <Box key={`${key}-row`} flexDirection="row">
-          <Button key={key} label={EXPAND} onPress={() => void openShot($, held, index + offset)} />
-        </Box>
-      )
-    }
-    // The bitmaps one tree draws share the desktop's budget; a shot past it draws a line, so the tree still draws.
-    let picturesLeft = TREE_PICTURES
-    const affords = (sources: readonly string[]) => {
-      const total = sources.reduce((sum, one) => sum + one.length, 0)
-      if (total > picturesLeft) return false
-      picturesLeft -= total
-      return true
-    }
-    // A source's number in a thin box that hugs it: an Svg a caption's line tall with 2px above and below, since a
-    // bordered Box takes a whole row for each edge (the design review, 2026-11-14). The terminal draws the number alone.
-    const tag = (key: string, n: number) => {
-      const label = `S${n}`
-      if (Svg === undefined) return <Box key={key}><Text dimColor>{label}</Text></Box>
-      const width = textWidth(label, TAG_FONT_PX) + 2 * TAG_PAD_X_PX
-      const height = TAG_LINE_PX + 2 * TAG_PAD_Y_PX
-      return (
-        <Box key={key} flexShrink={0}>
-          <Svg source={`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" rx="3" fill="none" stroke="${REST_LINE}"/><text x="${width / 2}" y="${TAG_PAD_Y_PX + TAG_BASELINE_PX}" text-anchor="middle" font-family="-apple-system, system-ui, sans-serif" font-size="${TAG_FONT_PX}" fill="${INACTIVE}">${label}</text></svg>`}
-            width={width} height={height} alt={label} />
-        </Box>
-      )
-    }
-    const sourceTag = (n: number, source: number, rests: HumanQueueRests) => (
-      <Box key={`deck-source-${n}`} flexDirection="row" columnGap={1} alignItems="center">
-        {tag(`deck-tag-${n}`, source)}
-        <Box key={`deck-kind-${n}`} flexShrink={1}><Text dimColor wrap="wrap" {...caption}>{tagLine(rests)}</Text></Box>
-      </Box>
-    )
-    const pictureNode = (one: HumanQueueArgument, n: number, width: number) => {
-      if (Svg === undefined || one.picture === undefined) return null
-      // Drawn at its design size at most (the design review, 2026-11-14): scaled up, its type outranked the pane's own.
-      const drawn = argumentPicture(one.picture, Math.min(width, ARGUMENT_WIDTH))
-      // An HTML picture spends the tree's picture budget too, so shots past it fall back before the pane freezes (the spec review).
-      const node = 'refused' in drawn || !affords([drawn.source]) ? null : (
-        <Box key={`deck-picture-${n}`} marginTop={1}><Svg source={drawn.source} width={drawn.width} height={drawn.height} alt={one.claim} /></Box>
-      )
-      // A picture the desktop would refuse draws as a line, so the rest of the case still draws (the tree guard).
-      return node !== null && refusal(node) === null ? node : (
-        <Box key={`deck-picture-${n}`} marginTop={1}><Text dimColor wrap="wrap" {...caption}>This picture could not be drawn.</Text></Box>
-      )
-    }
-    // A shot as the plain Svg the queue card draws a bitmap in, never past its pixel size, its dim label drawn in the
-    // same Svg; a fix's Before and After at one scale, side by side or stacked in one Svg with no gap between them, and
-    // the callout a numbered ring in the After, named under it.
-    const shotNode = (one: HumanQueueArgument, shot: HumanQueueShot, n: number, width: number, source: number) => {
-      if (Svg === undefined) return null
-      const key = `deck-shot-${n}`
-      // At most a third of the pane's body tall, a pair's two images and their labels together, so the first screen
-      // still reaches risk, why not and Choose this; ⛶ shows the shot whole (spec 176).
-      const cap = Math.round(SHOT_SHARE * Math.max(12, e.props.scroll.bodyRows) * 19)
-      const sideBySide = shotSizes(shot, width, cap - (shot.before === undefined ? 0 : SHOT_LABEL_PX))
-      const sizes = shot.before === undefined || sideBySide.side === true ? sideBySide : shotSizes(shot, width, cap - 2 * SHOT_LABEL_PX)
-      const point = calloutAt(shot, sizes.after)
-      // The ring sits off the point, a leader running to just short of it, so the mark never covers what it names (the design review).
-      const mark = point === null ? null : calloutMark(point, sizes.after, shot.callout?.side)
-      const ring = mark === null ? '' : ringSvg(mark)
-      // One labelled image: its label a caption's line, cut to the image's width, and the image under it with no gap.
-      type Part = { label: string; base64: string; size: { width: number; height: number }; overlay: string }
-      const fitted = (label: string, room: number) => {
-        let text = label
-        while (text.length > 1 && sfWidth(text, TAG_FONT_PX) > room) text = text.slice(0, -2) + '…'
-        return text
-      }
-      const drawParts = (parts: Part[]) => {
-        let top = 0
-        const body: string[] = []
-        for (const part of parts) {
-          const image = pictureSvg(part.base64, part.size.width, part.size.height, framedSvg(part.size) + part.overlay)
-          if (image === null) return null
-          // A single shot draws no label: its build and file are on the tag line above (rule 1, the review of 0.283.0).
-          const labelPx = part.label === '' ? 0 : SHOT_LABEL_PX
-          if (part.label !== '') body.push(`<text x="0" y="${top + SHOT_LABEL_BASELINE_PX}" font-family="-apple-system, system-ui, sans-serif" font-size="${TAG_FONT_PX}" fill="${DIM_TEXT}">${esc(fitted(part.label, part.size.width))}</text>`)
-          body.push(image.replace('<svg ', `<svg x="0" y="${top + labelPx}" `))
-          top += labelPx + part.size.height
-        }
-        const across = Math.max(...parts.map(part => part.size.width))
-        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${across}" height="${top}" viewBox="0 0 ${across} ${top}">${body.join('')}</svg>`
-        return svg.length > SVG_MAX ? null : { source: svg, width: across, height: top }
-      }
-      const was = shot.before === undefined || sizes.before === undefined ? undefined
-        : { label: shotLabel(shot.before, 'Before'), base64: shot.before.image.base64, size: sizes.before, overlay: '' }
-      const now = { label: was === undefined ? '' : shotLabel(shot, 'After'), base64: shot.image.base64, size: sizes.after, overlay: ring }
-      // Side by side, Before then After each in its own Svg; stacked, the two in one Svg, so nothing comes between them.
-      const drawings: { id: string; alt: string; drawn: ReturnType<typeof drawParts> }[] = was === undefined
-        ? [{ id: `${key}-after`, alt: `${now.label}: ${one.claim}`, drawn: drawParts([now]) }]
-        : sizes.side === true
-          ? [
-              { id: `${key}-before`, alt: `${was.label}: ${one.claim}, before`, drawn: drawParts([was]) },
-              { id: `${key}-after`, alt: `${now.label}: ${one.claim}, after`, drawn: drawParts([now]) },
-            ]
-          : [{ id: `${key}-stack`, alt: `${was.label}, then ${now.label}: ${one.claim}`, drawn: drawParts([was, now]) }]
-      if (drawings.some(one => one.drawn === null) || !affords(drawings.map(one => one.drawn!.source))) {
-        return (
-          <Box key={key} flexDirection="column" marginTop={1}>
-            <Box key={`${key}-past`}><Text dimColor wrap="wrap" {...caption}>This shot is in Sources</Text></Box>
-            {fullButton(`${key}-full`, source)}
-          </Box>
-        )
-      }
-      const images = drawings.map(({ id, alt, drawn }) => (
-        <Box key={id} flexShrink={0}><Svg source={drawn!.source} width={drawn!.width} height={drawn!.height} alt={alt} /></Box>
-      ))
-      return (
-        <Box key={key} flexDirection="column" marginTop={1}>
-          {images.length === 1 ? images : <Box key={`${key}-pair`} flexDirection="row" columnGap={1} alignItems="flex-start">{images}</Box>}
-          {/* The callout's name and ⛶ share a row (the design review, round 5). */}
-          <Box key={`${key}-foot`} flexDirection="row" columnGap={1} alignItems="center" justifyContent="flex-end" marginTop={0.5}>
-            {mark === null || shot.callout === undefined ? null : <Box key={`${key}-callout`} flexGrow={1} flexShrink={1}><Text dimColor wrap="wrap" {...caption}>{`1 · ${shot.callout.label}`}</Text></Box>}
-            {fullButton(`${key}-full`, source)}
-          </Box>
-        </Box>
-      )
-    }
-    const exhibit = (one: HumanQueueArgument, n: number, width: number, source: number) => {
-      const shot = shotOf(one)
-      return [shot === undefined ? null : shotNode(one, shot, n, width, source), pictureNode(one, n, width)]
-    }
-    // An option's page as a report (spec 176): every argument that draws an exhibit, a shot or a picture, draws it under
-    // its own claim, in order (the owner, 0.282.0: "when you are discussing something, put an image there, that's it").
-    const casePage = (page: HumanQueueOptionPage, p: number) => {
-      const tags = citations.tags[p] ?? []
-      return [
-        <Box key="deck-what"><Text wrap="wrap">{page.what}</Text></Box>,
-        page.dependsOn === undefined ? null : (
-          <Box key="deck-depends" borderStyle="round" borderColor={CARD_LINE} backgroundColor={FILL} paddingX={1}>
-            <Text wrap="wrap">{`This depends on ${page.dependsOn.on}; choose “${held.options[page.dependsOn.otherwise] ?? ''}” instead if ${page.dependsOn.if.replace(/[.!]+$/, '')}.`}</Text>
-          </Box>
-        ),
-        ...page.arguments.map((one, n) => (
-          <Box key={`deck-argument-${n}`} flexDirection="row" columnGap={1} alignItems="flex-start">
-            <Box width={NUMERAL_CELLS} flexShrink={0}><Text dimColor>{`${n + 1}.`}</Text></Box>
-            <Box key={`deck-body-${n}`} flexDirection="column" flexGrow={1} flexShrink={1}>
-              <Box key={`deck-claim-${n}`}><Text wrap="wrap">{one.claim}</Text></Box>
-              {sourceTag(n, tags[n] ?? 0, one.rests)}
-              {/* Its exhibit sits under its claim's text, past the numeral's column. */}
-              {exhibit(one, n, room - CLAIM_INDENT_PX, tags[n] ?? 0)}
-            </Box>
-          </Box>
-        )),
-        page.fallback === undefined
-          ? labelOver('deck-risk', [{ label: 'Risk', text: page.risk }])
-          : labelOver('deck-risk', [{ label: 'Risk → fallback', text: `${page.risk.replace(/[.!]+$/, '')} → ${/^[A-Z][a-z]/.test(page.fallback) ? page.fallback[0]!.toLowerCase() + page.fallback.slice(1) : page.fallback}` }]),
-        typeof page.whyNot === 'string'
-          ? labelOver('deck-whynot', [{ label: 'Why not', text: page.whyNot }])
-          : (
-              <Box key="deck-whynot" flexDirection="column" rowGap={1}>
-                <Text dimColor wrap="wrap" {...caption}>Why not the others</Text>
-                {/* Stacked, the option over its reason: a label column wrapped a long option's name (the design review). */}
-                {page.whyNot.map((one, n) => (
-                  <Box key={`deck-whynot-${n}`} flexDirection="column">
-                    <Text dimColor wrap="wrap">{held.options[one.option] ?? ''}</Text>
-                    <Text wrap="wrap">{one.line}</Text>
-                  </Box>
-                ))}
-              </Box>
-            ),
-      ]
-    }
-    // The tickets the reply names: a closed row each; ▸ opens its state, parent, labels and outline, ▸ again closes it.
-    const ticketNode = (ticket: HumanQueueReplyTicket, state: HumanQueueTicketState | undefined, isOpen: boolean) => (
-      <Box key={`deck-ticket:${ticket.key}`} flexDirection="column">
-        <Box flexDirection="row" columnGap={1}>
-          <Button
-            key={`ticket-toggle:${ticket.key}`}
-            plain
-            dimColor
-            label={`${isOpen ? '▾' : '▸'} ${ticket.label}`}
-            onPress={() => void update($, ticketOpen, open => ({ ...open, [ticket.key]: open[ticket.key] !== true }))}
-          />
-          <Text wrap="wrap">{state?.card?.title ?? (state?.error ? 'could not be read' : 'reading…')}</Text>
-        </Box>
-        {isOpen && state !== undefined ? (
-          <Box key={`deck-ticket-detail:${ticket.key}`} flexDirection="column" paddingLeft={4}>
-            <Text dimColor wrap="wrap">{state.card?.detail ?? state.error ?? ''}</Text>
-            {(state.card?.points ?? []).map((point, n) => (
-              <Text key={`deck-ticket-point:${ticket.key}:${n}`} dimColor wrap="wrap">· {point}</Text>
-            ))}
-          </Box>
-        ) : null}
-      </Box>
-    )
-    const tickets = replied.map(ticket => {
-      const state = cards[ticket.key]
-      return ticketNode(ticket, state, state !== undefined && openRows[ticket.key] === true)
-    })
-    // One file's whole frame in Sources, the part the page shows outlined in the same Svg: a pair's Before and After
-    // each have their own (`which`), `offset` its place in the source's files for ⛶.
-    const frameNode = (one: ShotFile, n: number, claim: string, which: 'Before' | 'After' | undefined, offset: number) => {
-      if (Svg === undefined) return null
-      const id = which === 'Before' ? `deck-frame-${n}-before` : `deck-frame-${n}`
-      if (one.frame === undefined) return fullButton(`${id}-full`, n, offset)
-      // At its true size, its pixels over the file's scale, never past the text column: a 2x file's frame is encoded
-      // at twice the column's points (FRAME_POINTS), so it draws two pixels a point (the design review of 0.282.0).
-      const scale = one.scale ?? 1
-      const size = fit(one.frame.width / scale, one.frame.height / scale, room - SOURCE_INDENT_PX, Infinity)
-      const box = cropOutline(one, size)
-      const outline = box === null ? '' :
-        `<rect x="${Math.max(1, box.x)}" y="${Math.max(1, box.y)}" width="${Math.max(1, Math.min(box.w, size.width - 2 - box.x))}" height="${Math.max(1, Math.min(box.h, size.height - 2 - box.y))}" rx="2" fill="none" stroke="${TEXT}" stroke-width="1.5"/>`
-      // Framed as the page frames a shot: a window's dark margin otherwise read as the frame sitting right of its filename.
-      const source = pictureSvg(one.frame.base64, size.width, size.height, framedSvg(size) + outline)
-      if (source === null || !affords([source])) {
-        return (
-          <Box key={id} flexDirection="column">
-            <Box key={`${id}-past`}><Text dimColor wrap="wrap" {...caption}>This frame is too large to draw beside the others.</Text></Box>
-            {fullButton(`${id}-full`, n, offset)}
-          </Box>
-        )
-      }
-      return (
-        <Box key={id} flexDirection="column" marginTop={1}>
-          <Box key={`${id}-image`}><Svg source={source} width={size.width} height={size.height} alt={`The whole frame of ${one.file}`} /></Box>
-          {/* ⛶ right-aligned on the caption's row, as it sits on the callout's row under a shot on the page (the design review of 0.282.0). */}
-          <Box key={`${id}-foot`} flexDirection="row" columnGap={1} alignItems="center" marginTop={0.5}>
-            <Box key={`${id}-caption`} flexGrow={1} flexShrink={1}><Text dimColor wrap="wrap" {...caption}>{`${claim}${which === undefined ? '' : ` · ${which}`}`}</Text></Box>
-            {fullButton(`${id}-full`, n, offset)}
-          </Box>
-        </Box>
-      )
-    }
-    // One source's lines, by kind: what it is, then the words it rests on.
-    const sourceLines = (source: Source) => {
-      const { rests, n } = source
-      // A quote is drawn in plain Text, so its markdown marks go and its words stay (the design review).
-      const quote = rests.excerpt === undefined ? null : <Box key={`deck-sources-${n}-excerpt`}><Text wrap="wrap">{`“${plain(rests.excerpt)}”`}</Text></Box>
-      switch (rests.kind) {
-        case 'shot':
-          // A pair lists both files, Before first, each with its own line and frame (the design review).
-          return rests.shot === undefined ? [<Box key={`deck-sources-${n}-what`}><Text wrap="wrap">A shot</Text></Box>] : filesOf(rests.shot).flatMap(({ which, one }, offset) => [
-            <Box key={which === 'Before' ? `deck-sources-${n}-before` : `deck-sources-${n}-what`} {...(which === 'After' ? { marginTop: 1 } : {})}><Text wrap="wrap">{which === undefined ? shotLine(one) : `${which} · ${shotLine(one)}`}</Text></Box>,
-            frameNode(one, n, source.claim, which, offset),
-          ])
-        case 'run':
-        case 'read':
-          return [<Box key={`deck-sources-${n}-what`}><Text wrap="wrap">{plain(rests.ref ?? '')}</Text></Box>, quote]
-        case 'ruling':
-          return [rests.ref === undefined ? null : <Box key={`deck-sources-${n}-what`}><Text dimColor wrap="wrap" {...caption}>{plain(rulingRef(rests.ref))}</Text></Box>, quote]
-        case 'estimate':
-        case 'assumption':
-          return [
-            <Box key={`deck-sources-${n}-what`}><Text wrap="wrap">{source.claim}</Text></Box>,
-            <Box key={`deck-sources-${n}-kind`}><Text dimColor wrap="wrap" {...caption}>{`The agent's own ${rests.kind}, not observed`}</Text></Box>,
-          ]
-      }
-    }
-    const sourceEntry = (key: string, n: number, lines: RenderChildren) => (
-      <Box key={key} flexDirection="row" columnGap={1} alignItems="flex-start">
-        <Box width={SOURCE_CELLS} flexShrink={0}><Text dimColor>{`S${n}`}</Text></Box>
-        <Box flexDirection="column" flexGrow={1} flexShrink={1}>{lines}</Box>
-      </Box>
-    )
-    // One source's row: its number, its kind a dim word before its first line, then the rest of its lines (the owner's
-    // ruling on ADR 0055, 2026-11-15: in number order, with no kind headings).
-    const sourceRow = (source: Source) => {
-      const { n, rests } = source
-      const [first, ...rest] = sourceLines(source).filter(line => line !== null)
-      return sourceEntry(`deck-sources-${n}`, n, [
-        <Box key={`deck-sources-${n}-head`} flexDirection="row" columnGap={1} alignItems="flex-start">
-          <Box key={`deck-sources-${n}-kind`} flexShrink={0}><Text dimColor>{rests.kind === 'ruling' ? 'your ruling' : rests.kind}</Text></Box>
-          <Box key={`deck-sources-${n}-first`} flexDirection="column" flexGrow={1} flexShrink={1}>{first}</Box>
-        </Box>,
-        ...rest,
-      ])
-    }
-    // The Sources tab (spec 176), in place of Issues: every cited source once, in the order of the numbers its tags
-    // carry; then the issues the reply names, their rows as before, numbered on from the last source.
-    const sourcesPage = () => [
-      citations.sources.length === 0 ? null : (
-        <Box key="deck-sources-cited" flexDirection="column" rowGap={1}>{citations.sources.map(sourceRow)}</Box>
-      ),
-      tickets.length === 0 ? null : (
-        <Box key="deck-sources-group-Issues" flexDirection="column" rowGap={1}>
-          <Text dimColor {...caption}>Issues</Text>
-          {tickets.map((row, i) => sourceEntry(`deck-sources-${citations.sources.length + i + 1}`, citations.sources.length + i + 1, row))}
-        </Box>
-      ),
-    ]
-    const page = pages?.[shown]
-    const onSources = pages !== undefined && shown === sourcesTab
-    const report = page === undefined || onSources ? undefined : casePage(page, shown)
-    // With no pages, one line says so and the options' buttons wait under it (#160): a blank pane never reads as broken.
-    const sentOption = held.sent === undefined ? undefined : held.options[held.sent]
-    const choose = sentOption !== undefined ? (
-      <Box key="deck-sent" flexDirection="row">
-        <Text wrap="wrap">{`You chose ${sentOption}. It reaches the agent when its turn ends.`}</Text>
-      </Box>
-    ) : pages === undefined ? (
-      <Box key="deck-choose-row" flexDirection="row" columnGap={1}>
-        {ranked.map(i => <Button key={`deck-choose-${i}`} label={held.options[i]!} onPress={() => sendChoice($, held, i, 'pane press')} />)}
-      </Box>
-    ) : onSources ? null : (
-      // Choose this says the option it chooses (issue 140).
-      <Box key="deck-choose-row" flexDirection="row">
-        <Button key="deck-choose" label={held.options[shown]!} onPress={() => sendChoice($, held, shown, 'pane press')} />
-      </Box>
-    )
-    const body = pages === undefined
-      ? [
-          held.grant !== undefined ? null : (
-            <Box key="deck-none">{held.visualsFailed === true
-              ? <Text color="error" wrap="wrap">The visuals for this decision could not be drawn.</Text>
-              : <Text dimColor wrap="wrap">No pages for this decision: the agent did not describe its options.</Text>}</Box>
-          ),
-          ...tickets,
-        ]
-      : onSources ? sourcesPage() : report ?? []
-    const tree = (
-      // A height of 100% drew as tall as the content; a minimum in rows, a line short of the pane's, holds the foot.
-      <Box flexDirection="column" rowGap={1} minHeight={Math.max(1, e.props.scroll.bodyRows - 2)} justifyContent="space-between">
-        <Box key="deck-top" flexDirection="column" rowGap={1}>
-          <Markdown key="deck-question" text={`### ${held.headline}`} />
-          {tabRow}
-          <Box key={`deck-page-${shown}`} flexDirection="column" rowGap={1}>{body}</Box>
-        </Box>
-        {choose}
-      </Box>
-    )
-    // A tree the desktop refuses would draw its own "has not drawn" with no way out, as on the queue pane.
-    const why = refusal(tree)
-    return why === null ? tree : (
-      <Box flexDirection="column" rowGap={1}>
-        <Markdown key="deck-question" text={`### ${held.headline}`} />
-        <Text key="deck-failed" color="error" wrap="wrap">{`This decision could not be drawn: ${why}`}</Text>
-      </Box>
-    )
-  })
-
-  // The shot pane (spec 176): one of the decision's shots in a tab of its own, beside the Decision tab. Its crop leads,
-  // cut fresh from the file and drawn at its true size, then the whole frame with the crop outlined; ◀ ▶ step through
-  // the decision's shots and Open hands the file to the system's viewer.
-  on('ui.render', { component: 'Pane', requestId: SHOT_PANE }, async ($, e) => {
-    const elements = $.ui.resolve(e)
-    const { Box, Button, Text } = elements
-    const Svg = e.surface !== 'terminal' && 'Svg' in elements ? elements.Svg : undefined
-    const held = await read($, decision)
-    const at = await read($, shotView)
-    const seen = held === null ? [] : deckShotsOf(held)
-    const one = held !== null && at !== null && at.ask === held.ask ? seen[at.index] : undefined
-    if (held === null || at === null || one === undefined) return <Text dimColor>No shot is open.</Text>
-    const go = (index: number) => void openShot($, held, index, false)
-    const open = () => openOnHost($, one.file)
-    if (Svg === undefined) {
-      return (
-        <Box flexDirection="column">
-          <Text dimColor wrap="wrap">{one.label}</Text>
-          <Button key="full-open" label="Open" onPress={open} />
-        </Box>
-      )
-    }
-    const root = await $.session.cwd()
-    const room = cardWidth(e.props.bodyColumns)
-    const caption = takesNewProps(await engineBase($)) ? { size: 'caption' as const } : {}
-    const scale = one.scale ?? 1
-    // A 2x file is fetched at twice the points it draws at, the pane's width, up to its own pixels (sips never widens
-    // it), so it draws two pixels a point: at the fetcher's own 1280, then narrowed by the budget, its whole frame drew
-    // soft (the design review of 0.282.0). A 1x file is fetched as before.
-    const wide = scale > 1 ? Math.ceil(room * scale) : undefined
-    const size = pictureSize($, one.file, root, wide)
-    const fullTall = fullPictureTall(Math.max(12, e.props.scroll.bodyRows))
-    // A crop leads, cut fresh from the file at its full resolution and drawn as wide as the pane allows but never past
-    // its true size, its pixels over the file's scale, so its type reads (the owner, spec 176); the shot record's small
-    // encode is never upscaled. A crop that cannot be cut leaves the whole frame alone, as without one.
-    const cut = one.crop === undefined ? undefined : cropState($, one.file, one.crop)
-    const cutSize = typeof cut === 'object' ? pictureSize($, cut.part, root, wide) : cut
-    // The lead picture in the frame the page draws a shot in, its callout's ring over it: drawn bare on the pane, the
-    // crop's own controls read as live ones (the design review of 0.282.0). Each strip draws its part of both.
-    const marked = (whole: { width: number; height: number }, space: { x: number; y: number; w: number; h: number } | undefined) =>
-      (top: number, k: number) => {
-        const drawn = { width: Math.round(whole.width * k), height: Math.round(whole.height * k) }
-        const point = one.callout === undefined ? null : calloutAt({ callout: one.callout, ...(space ? { crop: space } : {}), ...(one.size ? { size: one.size } : {}), image: whole }, drawn)
-        return framedSvg(drawn, top) + (point === null ? '' : ringSvg(calloutMark(point, drawn, one.callout?.side), top))
-      }
-    const crop = typeof cut !== 'object' ? cut : typeof cutSize !== 'object' ? cutSize
-      : strippedPicture($, cut.part, root, cutSize, room, Infinity, Math.floor((TREE_PICTURES * 2) / 3), marked(cutSize, one.crop), one.crop!.w / scale, wide)
-    const lead = crop === 'failed' ? undefined : crop
-    // The file's own size, the space the crop is in: the cut read it, else the shot record carries it.
-    const space = typeof cut === 'object' ? cut.size : one.size
-    // The crop the claim pointed at, outlined on the whole frame in each strip it crosses, in the file's own pixels;
-    // with no crop the whole frame leads, and carries the ring.
-    const state = typeof size === 'string' ? size : strippedPicture($, one.file, root, size, room, fullTall, lead === undefined ? TREE_PICTURES : Math.floor(TREE_PICTURES / 3), (top, k0) => {
-      if (one.crop === undefined) return marked(size, undefined)(top, k0)
-      const k = space === undefined ? k0 : (k0 * size.width) / space.width
-      const c = one.crop
-      return framedSvg({ width: Math.round(size.width * k0), height: Math.round(size.height * k0) }, top) +
-        `<rect x="${Math.round(c.x * k) + 1}" y="${Math.round(c.y * k) - top + 1}" width="${Math.max(1, Math.round(c.w * k) - 2)}" height="${Math.max(1, Math.round(c.h * k) - 2)}" rx="2" fill="none" stroke="${TEXT}" stroke-width="2"/>`
-    }, (space?.width ?? size.width) / scale, wide)
-    return (
-      <Box flexDirection="column">
-        {fullPictureView({ Box, Text, Button, Svg }, state, one.alt, at.index, seen.length, go,
-          { ...(lead === undefined ? {} : { crop: lead }), label: one.label, open, ...(one.callout === undefined ? {} : { note: { text: `1 · ${one.callout.label}`, caption } }) })}
       </Box>
     )
   })

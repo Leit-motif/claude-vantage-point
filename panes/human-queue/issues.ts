@@ -12,8 +12,6 @@
 // observation types live in types/.
 import { afterRefusedSwap, labelMove } from './queue'
 import type { IssueSource, LabelMove } from './queue'
-import { cardOf } from './mentions'
-import type { TicketCard } from './mentions'
 import type { HumanQueueAgentNext } from '../../types'
 import { carries, conventionsIn, conventionsOf, DEFAULTS, isFresh, isPaused, readRecord, recordOf, stageOf } from './conventions'
 import type { Conventions, Known, RepoRecord, Resolved } from './conventions'
@@ -454,18 +452,6 @@ export async function viewAsk(run: Run, repo: string, number: number, owner: str
   const viewed = parseView(await gh(run, viewArgs(repo, number)), repo, conventions)
   if (!isOwned(viewed.repo, owner)) throw new GhError(`${repo}#${number} now lives outside ${owner}'s repositories (${viewed.repo})`)
   return viewed
-}
-
-export function cardArgs(repo: string, number: number): string[] {
-  return ['issue', 'view', String(number), '--repo', repo, '--json', 'title,state,labels,body']
-}
-
-/** A ticket a reply mentions, as its card. Refused outside the owner's repositories, like every read here. */
-export async function viewCard(run: Run, repo: string, number: number, owner: string): Promise<TicketCard> {
-  if (!isOwned(repo, owner)) throw new GhError(`${repo} is not one of ${owner}'s repositories`)
-  const card = cardOf(await gh(run, cardArgs(repo, number)))
-  if (card === null) throw new GhError(`gh issue view answered with something other than ${repo}#${number}`)
-  return card
 }
 
 /**

@@ -10,7 +10,7 @@ import type { VantageTourSetup } from '../types'
 import { GH_MIN, ghVersionState } from '../panes/human-queue/issues'
 import { SIGNAL_YELLOW } from './signal'
 
-export type TourKey = 'conventions' | 'agent' | 'subagents' | 'decide' | 'queue' | 'reader' | 'banner' | 'caches'
+export type TourKey = 'conventions' | 'agent' | 'subagents' | 'queue' | 'reader' | 'banner' | 'caches'
 
 /**
  * One stop: the feature's name, what it is, where to look once it runs, and
@@ -59,17 +59,6 @@ export const TOUR_STOPS: readonly TourStop[] = [
       `${TOUR}, the subagents row: start three subagents in parallel on the cheapest model you have. ` +
       'Each lists one top-level folder of this project and names its three largest files. ' +
       'Then reply with one line per subagent. Change nothing.',
-  },
-  {
-    key: 'decide',
-    name: 'Reply row and decision deck',
-    does: 'When a reply ends on a choice, the options sit above the prompt and the deck lays out why.',
-    look: 'Press the headline for the deck, or an option to answer.',
-    act: 'send',
-    prompt:
-      `${TOUR}, the decision deck: read this project's README, or its main entry file if it has none, and propose two ` +
-      'concrete ways to improve it. Compare them on effort, risk and benefit using facts from the files, and cite the files. ' +
-      'End by asking me to choose between the two, saying which you recommend. Change nothing yet.',
   },
   {
     key: 'queue',

@@ -342,67 +342,6 @@ function plainOf(stdout: string): Loaded | null {
   return header === null ? null : { file, width: header.width, height: header.height, base64 }
 }
 
-/**
- * Cuts one screenshot a decision rests on (spec 176), on macOS, before FETCH_SCRIPT encodes each
- * part: it prints the file's width and height, then writes the crop, exactly, and a copy of the
- * whole `fw` pixels wide (none when `fw` is 0), each once, and prints their paths. sips crops from
- * the centre when a crop starts on the first row and not at all when it ends on the last (#136),
- * so the crop is cut from a copy padded by a pixel on every side. Each part is written beside its
- * final name and moved there, so two runs of one shot never read a half-written file. Exit 4 when
- * the file is no image, 5 (after the size) when the crop runs past it. `$1` is the folder, `$2` the
- * name, `$3` the file, `$4` the frame's width, `$5` to `$8` the crop's x, y, w and h, absent for
- * the whole file.
- */
-export const CUT_SCRIPT = `set -u
-dir=$1; name=$2; src=$3; fw=$4; cx=\${5:-}; cy=\${6:-}; cw=\${7:-}; ch=\${8:-}
-mkdir -p "$dir" || exit 3
-[ -s "$src" ] || exit 4
-tmp="$dir/.$name.$$.png"
-png="$dir/$name.png"
-if [ ! -s "$png" ]; then
-  sips -s format png "$src" --out "$tmp" >/dev/null 2>&1 && mv "$tmp" "$png" || { rm -f "$tmp"; exit 4; }
-fi
-set -- $(sips -g pixelWidth -g pixelHeight "$png" | awk '/pixelWidth/{w=$2} /pixelHeight/{h=$2} END{print w, h}')
-w=$1; h=$2
-echo "$w"
-echo "$h"
-part=$png
-if [ -n "$cw" ]; then
-  [ $((cx + cw)) -le "$w" ] && [ $((cy + ch)) -le "$h" ] || exit 5
-  part="$dir/$name.crop-$cx-$cy-$cw-$ch.png"
-  if [ ! -s "$part" ]; then
-    pad="$dir/.$name.$$.pad.png"
-    sips --padToHeightWidth $((h + 2)) $((w + 2)) "$png" --out "$pad" >/dev/null 2>&1 &&
-      sips -c "$ch" "$cw" --cropOffset $((cy + 1)) $((cx + 1)) "$pad" --out "$tmp" >/dev/null 2>&1 && mv "$tmp" "$part"
-    ok=$?; rm -f "$pad" "$tmp"; [ $ok -eq 0 ] || exit 3
-  fi
-fi
-echo "$part"
-[ "$fw" -gt 0 ] || exit 0
-frame="$dir/$name.frame-$fw.png"
-if [ ! -s "$frame" ]; then
-  if [ "$w" -gt "$fw" ]; then sips --resampleWidth "$fw" "$png" --out "$tmp" >/dev/null 2>&1 && mv "$tmp" "$frame"
-  else cp "$png" "$tmp" && mv "$tmp" "$frame"; fi || { rm -f "$tmp"; exit 3; }
-fi
-echo "$frame"
-`
-
-/** The argv that cuts one shot on `host`: macOS only, since only sips crops (the plain script on Windows never converts). */
-export function cutArgv(host: Host, name: string, file: string, frameWidth: number, crop?: { x: number; y: number; w: number; h: number }): string[] | null {
-  if (host.os !== 'macos' || host.cache === null) return null
-  const at = crop === undefined ? [] : [crop.x, crop.y, crop.w, crop.h].map(String)
-  return shArgv(host, CUT_SCRIPT, `${host.cache}/shots`, name, file, String(frameWidth), ...at)
-}
-
-/** CUT_SCRIPT's output: the file's size, then the crop's path and the frame's, each once printed. */
-export function cutOf(stdout: string): { width: number; height: number; part?: string; frame?: string } | null {
-  const [width, height, part, frame] = stdout.split('\n')
-  const w = Number(width)
-  const h = Number(height)
-  if (!(w > 0) || !(h > 0)) return null
-  return { width: w, height: h, ...(part ? { part } : {}), ...(frame ? { frame } : {}) }
-}
-
 /** A size run's output, by the script that printed it. */
 export function sizeFrom(run: PictureRun, stdout: string): { file: string; width: number; height: number } | null {
   if (!run.plain) return sizeOf(stdout)

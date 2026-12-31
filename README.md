@@ -2,11 +2,9 @@
 
 ### See the work. Make the call.
 
-A heads-up display for Claude Code. See what your agents are doing, turn their questions into clear choices, and answer what they need from you across your projects, without leaving the session you're in.
+A heads-up display for Claude Code. See what your agents are doing, and answer what they need from you across your projects, without leaving the session you're in.
 
-Claude Code desktop app · macOS and Windows · Open source · Early preview
-
-![The reply row lights above the Claude Code prompt with the agent's question, the recommended option green; the decision deck opens with each option as a page of diagrams; pressing the option sends it as the reply](media/demo.gif)
+Claude Code desktop app · macOS and Windows · Open source
 
 ## Install
 
@@ -44,18 +42,6 @@ The band tells you what is happening at a glance, so you don't have to dig throu
 - **Where the project stands.** One press opens the frontier: this repository's open issues, sorted into what waits on you, what is blocked, and what is next.
 - **What changed.** Turn on the session banner to see each file this session edited, with its lines added and removed, linked to the decision record it answers to.
 
-### Turn questions into decisions
-
-When a reply ends by asking you to choose, its options appear on one line above the prompt, the recommended one in green. Press one to answer with it.
-
-To weigh them first, open the decision deck beside the chat. It has a tab for each option and opens on the recommended one.
-
-<img src="media/deck.png" width="405" alt="The decision deck beside the chat, on its recommended option, Fix line endings first, marked green: a sentence on what the option is, a diagram of why recurring items depend on the fix, and a button named Fix line endings first">
-
-*Each option makes its case on a page of its own, and one button sends it.*
-
-Widen the pane and the page shows the rest of its diagrams: how the option works, who does the work, and what could go wrong, with the fallback. The recommended answer also waits in the empty prompt box, where Tab takes it.
-
 ### Keep the human bottleneck moving
 
 Agents often need something only you can give: a judgment, an approval, a step they can't take themselves. They leave it as an ask, in `human-queue.md` at the project root or as an issue in one of your GitHub repositories, and every ask gathers in one queue, grouped by repository.
@@ -86,7 +72,7 @@ Run `/vantage-point tour`, or ask your agent to open the Vantage Point tour. A f
 
 The tour first checks your setup: your system, `gh`'s version and sign-in, whether this folder has a `human-queue.md`, and which conventions Vantage Point reads your workflow by. Then it lists each feature with a button. The first, **Your workflow**, reads this repository's labels, branch names and decision-record folders, and files anything Vantage Point would read differently as an ask in your queue; nothing is written until you rule.
 
-Each **Try** sends this session's agent a short prompt, so the feature runs for real on your own project: subagents fan out, a reply ends on a choice and the deck fills, an ask lands in your queue, a long reply plays in the reader. Caches has **Open** instead, which opens its pane. Each Try costs a few turns of your usual usage. Nothing else in the tour sends anything.
+Each **Try** sends this session's agent a short prompt, so the feature runs for real on your own project: subagents fan out, an ask lands in your queue, a long reply plays in the reader. Caches has **Open** instead, which opens its pane. Each Try costs a few turns of your usual usage. Nothing else in the tour sends anything.
 
 ## Data, permissions, and usage
 
@@ -97,18 +83,17 @@ Vantage Point runs inside Claude Code on your machine. It has no server of its o
 - **From the web.** Pictures an ask links to, fetched from their links; GitHub uploads go through `gh`.
 - **To GitHub.** Vantage Point writes only when you act on an issue in the queue. Submitting rulings posts them as one comment and changes the issue's label so it stops waiting on you. On a to-do, **Done** closes the issue and **Hand to agent** relabels it for an agent; Undo takes either back. Without `gh`, asks in `human-queue.md` still work.
 - **Claude usage.** Every model call runs on your Claude Code session's own access:
-  - *The decision deck.* No model call of its own: the agent describes the decision with the `decide` tool in the turn it asks, as part of its reply.
   - *Rulings.* Handing your rulings back starts a turn for the agent that asked. When that session's cache has gone cold with a large context, a fresh agent takes them instead and does the follow-up work they unblock in your repository.
   - *Keep warm.* A short ping before each expiry while a session is armed. Off until you arm it.
   - *The tour.* Each Try.
-- **Your agent's instructions.** It adds a line to the system prompt asking agents to declare their task with the `task` tool, another asking them to describe a decision with the `decide` tool, and, on a branch that names an issue, says which issue that is. With the `readerGist` setting on, the default, another line asks them to end a long reply with a short gist.
-- **The app's own prompts.** When your agent asks you a multiple-choice question, in the app's dialog or its wrap-up box, the question moves to the reply row. While a phone is attached through Remote Control, a permission prompt also asks on the reply row, with Allow once and Deny. In the desktop app the band shows the agent's task list in place of the app's own; `/vantage-point steps` gives it back.
+- **Your agent's instructions.** It adds a line to the system prompt asking agents to declare their task with the `task` tool and, on a branch that names an issue, says which issue that is. With the `readerGist` setting on, the default, another line asks them to end a long reply with a short gist.
+- **The app's own prompts.** Questions and permission prompts stay the app's own. In the desktop app the band shows the agent's task list in place of the app's own; `/vantage-point steps` gives it back.
 
 ## Compatibility and limitations
 
 - **macOS and Windows.** On Windows a picture on a card draws only when it is small and not tall, else Open shows it, and a video's Play button shows no length: macOS's image and audio tools, which shrink a picture and read a film's length, have no Windows counterpart. Without Git for Windows, pictures and the caches of long sessions do not load.
 - **Drawn in the desktop app.** The band, panes and reader draw in the desktop app's Code tab. Cloud sessions on claude.ai draw no mods.
-- **Early preview.** Vantage Point is 0.x, so its formats may still change, and Claude Code's mod API is early access and changes between releases.
+- **Still 0.x.** Its formats may still change, and Claude Code's mod API is early access and changes between releases.
 - **Your workflow, as it is.** Vantage Point reads Matt Pocock's triage labels and follows his states, under your repository's own names when its `docs/agents/triage-labels.md` renames them, and never changes that setup. Where your repository works differently, with other labels, branch names or decision-record folders, the tour's **Your workflow** stop proposes the difference for you to rule on ([conventions](#conventions)).
 - **Your own repositories.** Asks and counts come only from repositories the signed-in `gh` account owns. Organization repositories stay out by design, for trust and to stay within GitHub's search limits; the frontier still works inside one.
 - **Keep warm needs the session running.** A session can only refresh its own cache, so Keep warm holds while the desktop app runs that session.
@@ -129,7 +114,6 @@ Vantage Point runs inside Claude Code on your machine. It has no server of its o
 
 ### The band, row by row
 
-- **Reply row.** A reply's options on one line, the recommended one green. Press an option to send it; press the headline to open the decision deck.
 - **Agent row.** The task the agent declared with the `task` tool, or the issue its branch names (by default `<word>/<n>-<slug>` or `<word>/<n>`, such as `issue/12-fix`). Press the title for its steps. The pill counts this repository's issues ready for an agent, then every repository's in parentheses when that differs (`2 (8)`). Press it for the frontier: **This repository** lists what waits on you, what is blocked and the next three, and counts the rest, an issue no label places among them; **All repositories** lists every repository's asks and work ready for an agent. Each issue is one press from its page. Outside a GitHub repository, the pill counts and opens every repository's. 📖 at the right opens the reader.
 - **Subagents row.** Counts, then each subagent, background task and desktop session this one started, with its model, time, tokens and what it is doing now. Press a session's title to open it.
 - **Session banner.** 👁️ beside 📖 shows a strip above the rows: each file this session edited, with the lines it gained and lost, linked to the decision record (ADR) it answers to, in `docs/adr` or `docs/decisions` by default. Off until you press it.

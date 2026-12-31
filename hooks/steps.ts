@@ -11,7 +11,18 @@ export type Step = HumanQueueStep
 
 export const UPDATE_PLAN_TOOL = 'mcp__ccd_turn__update_plan'
 export const STEPS_TOOL = 'mcp__vantage-point__steps'
-const WRAP_UP_TOOL = 'mcp__ccd_turn__wrap_up'
+/** The desktop app's end-of-turn box, which checks off every step. */
+export const WRAP_UP_TOOL = 'mcp__ccd_turn__wrap_up'
+
+/** The session's permission mode as its transcript last recorded it on a message; null when none is. */
+export function modeOf(transcript: string): string | null {
+  let mode: string | null = null
+  for (const match of transcript.matchAll(/"permissionMode":"([A-Za-z]+)"/g)) mode = match[1] ?? mode
+  return mode
+}
+
+/** Claude Code's folder under `~/.claude/projects` for a session started in `cwd`. */
+export const projectFolder = (cwd: string) => cwd.replace(/[^A-Za-z0-9]/g, '-')
 
 /** The app keeps at most this many steps, each cut to this many characters. */
 const MOST_STEPS = 12
