@@ -1,6 +1,6 @@
 {
   "name": "claude-vantage-point",
-  "description": "Vantage Point: a HUD above the Claude Code prompt, a decision deck, an RSVP reader, prompt-cache tracking, and the human queue.",
+  "description": "Vantage Point: a HUD above the Claude Code prompt, an RSVP reader, prompt-cache tracking, and the human queue.",
   "owner": {
     "name": "Leit-motif"
   },
